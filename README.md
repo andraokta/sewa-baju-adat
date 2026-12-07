@@ -3,7 +3,16 @@
 Aplikasi web multi-role (**Penyewa / Customer** dan **Pengelola / Admin**) untuk katalog baju adat Nusantara, pemesanan online, transaksi penyewaan dan pengembalian, perhitungan denda keterlambatan otomatis, cetak nota, serta laporan pendapatan. Dibangun dengan PHP prosedural berpola MVC, HTML, CSS, JavaScript ringan, dan database MySQL/MariaDB.
 
 **Pengembang:** Andra Dwi Okta Ramadhan (231011402927)  
-**Mata Kuliah:** Pemrograman Web 2
+**Mata Kuliah:** Pemrograman Web 2  
+**Demo Live:** https://andraokta.xyz
+
+## Akses Demo Online
+
+Aplikasi dapat langsung dibuka melalui tautan publik berikut:
+
+- **Website Live:** https://andraokta.xyz
+- **Akun Penyewa (Customer):** username `nadia`, kata sandi `customer123` (atau daftar akun baru melalui menu **Daftar Penyewa**)
+- **Akun Pengelola (Admin):** username `admin`, kata sandi `admin123`
 
 ## Fitur Utama
 
