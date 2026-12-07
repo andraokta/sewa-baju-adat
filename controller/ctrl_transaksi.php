@@ -2,20 +2,93 @@
 require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../model/model_transaksi.php';
 
-requireLogin();
-
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: ../index.php?page=transaksi');
-    exit;
-}
-
-if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
-    setFlash('error', 'Token keamanan tidak valid. Muat ulang halaman lalu coba lagi.');
-    header('Location: ../index.php?page=transaksi');
+    header('Location: ../index.php?page=beranda');
     exit;
 }
 
 $aksi = $_POST['aksi'] ?? '';
+
+if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+    setFlash('error', 'Token keamanan tidak valid. Muat ulang halaman lalu coba lagi.');
+    $fallback = ($aksi === 'pesan_customer' || $aksi === 'batal_customer') ? 'beranda' : 'transaksi';
+    header('Location: ../index.php?page=' . $fallback);
+    exit;
+}
+
+// Aksi khusus Customer: Pesan Baju Adat online
+if ($aksi === 'pesan_customer') {
+    requireCustomer();
+
+    $bajuId = (int) ($_POST['baju_id'] ?? 0);
+    $namaPenyewa = trim((string) ($_POST['nama_penyewa'] ?? ($_SESSION['user']['nama_lengkap'] ?? '')));
+    $noHp = trim((string) ($_POST['no_hp'] ?? ($_SESSION['user']['no_hp'] ?? '')));
+    $noIdentitas = trim((string) ($_POST['no_identitas'] ?? ($_SESSION['user']['no_identitas'] ?? '')));
+    $alamatPenyewa = trim((string) ($_POST['alamat_penyewa'] ?? ($_SESSION['user']['alamat'] ?? '')));
+    $jumlahSewa = (int) ($_POST['jumlah_sewa'] ?? 1);
+    $tglSewa = trim((string) ($_POST['tgl_sewa'] ?? date('Y-m-d')));
+    $tglRencanaKembali = trim((string) ($_POST['tgl_rencana_kembali'] ?? ''));
+    $catatan = trim((string) ($_POST['catatan'] ?? ''));
+
+    if ($bajuId <= 0 || $namaPenyewa === '' || $noHp === '' || $noIdentitas === '' || $jumlahSewa < 1 || $tglSewa === '' || $tglRencanaKembali === '') {
+        setFlash('error', 'Lengkapi data penyewa, pilihan baju adat, jumlah unit, dan tanggal sewa terlebih dahulu.');
+        header('Location: ../index.php?page=beranda&pesan=' . $bajuId);
+        exit;
+    }
+
+    $tsMulai = strtotime($tglSewa);
+    $tsKembali = strtotime($tglRencanaKembali);
+    if ($tsMulai === false || $tsKembali === false || $tsKembali < $tsMulai) {
+        setFlash('error', 'Tanggal rencana kembali tidak boleh lebih awal dari tanggal sewa.');
+        header('Location: ../index.php?page=beranda&pesan=' . $bajuId);
+        exit;
+    }
+
+    $lamaSewa = max(1, (int) floor(($tsKembali - $tsMulai) / 86400));
+    $userId = (int) $_SESSION['user']['id'];
+
+    $hasil = buatTransaksiSewa($con, [
+        'baju_id' => $bajuId,
+        'customer_id' => $userId,
+        'nama_penyewa' => $namaPenyewa,
+        'no_hp' => $noHp,
+        'no_identitas' => $noIdentitas,
+        'alamat_penyewa' => $alamatPenyewa,
+        'jumlah_sewa' => $jumlahSewa,
+        'tgl_sewa' => $tglSewa,
+        'tgl_rencana_kembali' => $tglRencanaKembali,
+        'lama_sewa' => $lamaSewa,
+        'status_awal' => 'Menunggu Konfirmasi',
+        'catatan' => $catatan !== '' ? $catatan : 'Pemesanan online melalui katalog Wastra.',
+        'created_by' => $userId,
+    ]);
+
+    if ($hasil['ok']) {
+        setFlash('success', 'Pesanan ' . $hasil['kode'] . ' berhasil dikirim dan menunggu konfirmasi studio. Stok sudah diamankan untuk Anda.');
+        header('Location: ../index.php?page=pesanan_saya');
+    } else {
+        setFlash('error', $hasil['message']);
+        header('Location: ../index.php?page=beranda&pesan=' . $bajuId);
+    }
+    exit;
+}
+
+// Aksi khusus Customer: Batalkan pesanan sebelum dikonfirmasi
+if ($aksi === 'batal_customer') {
+    requireCustomer();
+    $id = (int) ($_POST['transaksi_id'] ?? 0);
+    $hasil = batalkanPesanan($con, $id, (int) $_SESSION['user']['id']);
+    if ($hasil['ok']) {
+        setFlash('success', 'Pesanan ' . $hasil['kode'] . ' berhasil dibatalkan dan stok baju telah dikembalikan.');
+    } else {
+        setFlash('error', $hasil['message']);
+    }
+    header('Location: ../index.php?page=pesanan_saya');
+    exit;
+}
+
+// Aksi khusus Admin
+requireAdmin();
 
 if ($aksi === 'buat_sewa') {
     $bajuId = (int) ($_POST['baju_id'] ?? 0);
@@ -46,6 +119,7 @@ if ($aksi === 'buat_sewa') {
 
     $hasil = buatTransaksiSewa($con, [
         'baju_id' => $bajuId,
+        'customer_id' => null,
         'nama_penyewa' => $namaPenyewa,
         'no_hp' => $noHp,
         'no_identitas' => $noIdentitas,
@@ -54,12 +128,37 @@ if ($aksi === 'buat_sewa') {
         'tgl_sewa' => $tglSewa,
         'tgl_rencana_kembali' => $tglRencanaKembali,
         'lama_sewa' => $lamaSewa,
+        'status_awal' => 'Disewa',
         'catatan' => $catatan,
         'created_by' => (int) ($_SESSION['user']['id'] ?? 1),
     ]);
 
     if ($hasil['ok']) {
         setFlash('success', 'Transaksi sewa ' . $hasil['kode'] . ' berhasil dicatat dan stok baju telah diperbarui.');
+    } else {
+        setFlash('error', $hasil['message']);
+    }
+    header('Location: ../index.php?page=transaksi');
+    exit;
+}
+
+if ($aksi === 'konfirmasi') {
+    $id = (int) ($_POST['transaksi_id'] ?? 0);
+    $hasil = konfirmasiPesanan($con, $id);
+    if ($hasil['ok']) {
+        setFlash('success', 'Pesanan berhasil dikonfirmasi. Status berubah menjadi Sedang Disewa.');
+    } else {
+        setFlash('error', $hasil['message']);
+    }
+    header('Location: ../index.php?page=transaksi');
+    exit;
+}
+
+if ($aksi === 'tolak') {
+    $id = (int) ($_POST['transaksi_id'] ?? 0);
+    $hasil = batalkanPesanan($con, $id, null);
+    if ($hasil['ok']) {
+        setFlash('success', 'Pesanan ' . $hasil['kode'] . ' dibatalkan dan stok baju telah dipulihkan.');
     } else {
         setFlash('error', $hasil['message']);
     }

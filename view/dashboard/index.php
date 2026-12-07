@@ -5,10 +5,17 @@
         <p class="page-lead">Pantau ketersediaan koleksi busana adat, status penyewaan aktif, dan akumulasi pendapatan dari data transaksi yang tercatat.</p>
     </div>
     <div class="head-actions">
-        <a href="index.php?page=transaksi" class="btn btn-primary">Catat Penyewaan Baru</a>
+        <a href="index.php?page=transaksi" class="btn btn-primary">Kelola Penyewaan</a>
         <a href="index.php?page=katalog" class="btn btn-secondary">Kelola Katalog Baju</a>
     </div>
 </section>
+
+<?php if (($ringkasanTrx['menunggu_konfirmasi'] ?? 0) > 0): ?>
+    <div class="alert alert-warn alert-action" role="status">
+        <span>Ada <strong><?php echo (int) $ringkasanTrx['menunggu_konfirmasi']; ?> pesanan online baru</strong> dari penyewa yang menunggu konfirmasi studio.</span>
+        <a href="index.php?page=transaksi&amp;status=Menunggu+Konfirmasi" class="btn btn-gold btn-sm">Tinjau Pesanan</a>
+    </div>
+<?php endif; ?>
 
 <section class="ledger-strip" aria-label="Ringkasan data studio">
     <article class="ledger-cell">

@@ -7,7 +7,7 @@ function ambilSemuaTransaksi(mysqli $con, string $status = '', string $keyword =
     $types = '';
     $params = [];
 
-    if ($status === 'Disewa' || $status === 'Dikembalikan') {
+    if (in_array($status, ['Menunggu Konfirmasi', 'Disewa', 'Dikembalikan', 'Dibatalkan'], true)) {
         $sql .= ' AND t.status = ?';
         $types .= 's';
         $params[] = $status;
@@ -25,7 +25,7 @@ function ambilSemuaTransaksi(mysqli $con, string $status = '', string $keyword =
         $params[] = $like;
     }
 
-    $sql .= ' ORDER BY FIELD(t.status, "Disewa", "Dikembalikan"), t.id DESC';
+    $sql .= ' ORDER BY FIELD(t.status, "Menunggu Konfirmasi", "Disewa", "Dikembalikan", "Dibatalkan"), t.id DESC';
 
     $stmt = mysqli_prepare($con, $sql);
     if (!$stmt) {
@@ -34,6 +34,26 @@ function ambilSemuaTransaksi(mysqli $con, string $status = '', string $keyword =
     if ($types !== '') {
         mysqli_stmt_bind_param($stmt, $types, ...$params);
     }
+    mysqli_stmt_execute($stmt);
+    $res = mysqli_stmt_get_result($stmt);
+    $rows = $res ? mysqli_fetch_all($res, MYSQLI_ASSOC) : [];
+    mysqli_stmt_close($stmt);
+    return $rows;
+}
+
+function ambilTransaksiByCustomer(mysqli $con, int $customerId): array {
+    $stmt = mysqli_prepare(
+        $con,
+        'SELECT t.*, b.kode_baju, b.nama_baju, b.asal_daerah, b.kategori, b.ukuran
+         FROM transaksi_sewa t
+         INNER JOIN baju_adat b ON b.id = t.baju_id
+         WHERE t.customer_id = ?
+         ORDER BY FIELD(t.status, "Menunggu Konfirmasi", "Disewa", "Dikembalikan", "Dibatalkan"), t.id DESC'
+    );
+    if (!$stmt) {
+        return [];
+    }
+    mysqli_stmt_bind_param($stmt, 'i', $customerId);
     mysqli_stmt_execute($stmt);
     $res = mysqli_stmt_get_result($stmt);
     $rows = $res ? mysqli_fetch_all($res, MYSQLI_ASSOC) : [];
@@ -95,20 +115,23 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
         $dendaSatuan = (int) $baju['denda_per_hari'];
         $totalBiayaSewa = $hargaSatuan * $data['lama_sewa'] * $data['jumlah_sewa'];
         $kodeTransaksi = generateKodeTransaksi($con, $data['tgl_sewa']);
+        $statusAwal = ($data['status_awal'] ?? 'Disewa') === 'Menunggu Konfirmasi' ? 'Menunggu Konfirmasi' : 'Disewa';
+        $customerId = isset($data['customer_id']) && $data['customer_id'] > 0 ? (int) $data['customer_id'] : null;
 
         $stmtIns = mysqli_prepare(
             $con,
             'INSERT INTO transaksi_sewa (
-                kode_transaksi, baju_id, nama_penyewa, no_hp, no_identitas, alamat_penyewa,
+                kode_transaksi, baju_id, customer_id, nama_penyewa, no_hp, no_identitas, alamat_penyewa,
                 jumlah_sewa, tgl_sewa, tgl_rencana_kembali, lama_sewa,
                 harga_satuan, denda_satuan, total_biaya_sewa, total_bayar, status, catatan, created_by
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "Disewa", ?, ?)'
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         mysqli_stmt_bind_param(
             $stmtIns,
-            'sissssissiiiiisi',
+            'siissssissiiiiissi',
             $kodeTransaksi,
             $data['baju_id'],
+            $customerId,
             $data['nama_penyewa'],
             $data['no_hp'],
             $data['no_identitas'],
@@ -121,6 +144,7 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
             $dendaSatuan,
             $totalBiayaSewa,
             $totalBiayaSewa,
+            $statusAwal,
             $data['catatan'],
             $data['created_by']
         );
@@ -151,6 +175,75 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
     }
 }
 
+function konfirmasiPesanan(mysqli $con, int $transaksiId): array {
+    $stmt = mysqli_prepare(
+        $con,
+        'UPDATE transaksi_sewa SET status = "Disewa" WHERE id = ? AND status = "Menunggu Konfirmasi"'
+    );
+    if (!$stmt) {
+        return ['ok' => false, 'message' => 'Gagal memproses konfirmasi pesanan.'];
+    }
+    mysqli_stmt_bind_param($stmt, 'i', $transaksiId);
+    mysqli_stmt_execute($stmt);
+    $affected = mysqli_stmt_affected_rows($stmt);
+    mysqli_stmt_close($stmt);
+
+    if ($affected < 1) {
+        return ['ok' => false, 'message' => 'Pesanan tidak ditemukan atau sudah dikonfirmasi sebelumnya.'];
+    }
+    return ['ok' => true];
+}
+
+function batalkanPesanan(mysqli $con, int $transaksiId, ?int $customerIdFilter = null): array {
+    mysqli_begin_transaction($con);
+    try {
+        $stmtLock = mysqli_prepare($con, 'SELECT id, kode_transaksi, baju_id, customer_id, jumlah_sewa, status FROM transaksi_sewa WHERE id = ? FOR UPDATE');
+        mysqli_stmt_bind_param($stmtLock, 'i', $transaksiId);
+        mysqli_stmt_execute($stmtLock);
+        $res = mysqli_stmt_get_result($stmtLock);
+        $trx = $res ? mysqli_fetch_assoc($res) : null;
+        mysqli_stmt_close($stmtLock);
+
+        if (!$trx) {
+            mysqli_rollback($con);
+            return ['ok' => false, 'message' => 'Pesanan tidak ditemukan.'];
+        }
+
+        if ($customerIdFilter !== null && (int) ($trx['customer_id'] ?? 0) !== $customerIdFilter) {
+            mysqli_rollback($con);
+            return ['ok' => false, 'message' => 'Anda tidak berhak membatalkan pesanan ini.'];
+        }
+
+        if ($trx['status'] !== 'Menunggu Konfirmasi') {
+            mysqli_rollback($con);
+            return ['ok' => false, 'message' => 'Hanya pesanan berstatus Menunggu Konfirmasi yang dapat dibatalkan.'];
+        }
+
+        $stmtUpd = mysqli_prepare($con, 'UPDATE transaksi_sewa SET status = "Dibatalkan" WHERE id = ?');
+        mysqli_stmt_bind_param($stmtUpd, 'i', $transaksiId);
+        $okUpd = mysqli_stmt_execute($stmtUpd);
+        mysqli_stmt_close($stmtUpd);
+
+        if (!$okUpd) {
+            mysqli_rollback($con);
+            return ['ok' => false, 'message' => 'Gagal memperbarui status pesanan.'];
+        }
+
+        $stmtStok = mysqli_prepare($con, 'UPDATE baju_adat SET stok_tersedia = LEAST(stok_total, stok_tersedia + ?) WHERE id = ?');
+        $jml = (int) $trx['jumlah_sewa'];
+        $bajuId = (int) $trx['baju_id'];
+        mysqli_stmt_bind_param($stmtStok, 'ii', $jml, $bajuId);
+        mysqli_stmt_execute($stmtStok);
+        mysqli_stmt_close($stmtStok);
+
+        mysqli_commit($con);
+        return ['ok' => true, 'kode' => $trx['kode_transaksi']];
+    } catch (Throwable $e) {
+        mysqli_rollback($con);
+        return ['ok' => false, 'message' => 'Terjadi kesalahan saat membatalkan pesanan.'];
+    }
+}
+
 function prosesPengembalian(mysqli $con, int $transaksiId, string $tglKembaliAktual, string $catatanTambahan = ''): array {
     mysqli_begin_transaction($con);
     try {
@@ -166,9 +259,9 @@ function prosesPengembalian(mysqli $con, int $transaksiId, string $tglKembaliAkt
             return ['ok' => false, 'message' => 'Transaksi tidak ditemukan.'];
         }
 
-        if ($trx['status'] === 'Dikembalikan') {
+        if ($trx['status'] !== 'Disewa') {
             mysqli_rollback($con);
-            return ['ok' => false, 'message' => 'Transaksi ini sudah berstatus dikembalikan.'];
+            return ['ok' => false, 'message' => 'Hanya transaksi berstatus Sedang Disewa yang dapat diproses pengembaliannya.'];
         }
 
         $hariTerlambat = hitungHariTerlambat($trx['tgl_rencana_kembali'], $tglKembaliAktual);
@@ -239,7 +332,7 @@ function hapusTransaksi(mysqli $con, int $transaksiId): array {
             return ['ok' => false, 'message' => 'Transaksi tidak ditemukan.'];
         }
 
-        if ($trx['status'] === 'Disewa') {
+        if ($trx['status'] === 'Disewa' || $trx['status'] === 'Menunggu Konfirmasi') {
             $stmtStok = mysqli_prepare(
                 $con,
                 'UPDATE baju_adat SET stok_tersedia = LEAST(stok_total, stok_tersedia + ?) WHERE id = ?'
@@ -273,15 +366,17 @@ function ringkasanTransaksi(mysqli $con): array {
     $res = mysqli_query(
         $con,
         'SELECT
+            SUM(CASE WHEN status = "Menunggu Konfirmasi" THEN 1 ELSE 0 END) AS menunggu_konfirmasi,
             SUM(CASE WHEN status = "Disewa" THEN 1 ELSE 0 END) AS aktif_disewa,
             SUM(CASE WHEN status = "Disewa" AND tgl_rencana_kembali < CURDATE() THEN 1 ELSE 0 END) AS jumlah_terlambat,
             SUM(CASE WHEN status = "Dikembalikan" THEN 1 ELSE 0 END) AS total_selesai,
-            COALESCE(SUM(total_bayar), 0) AS total_pendapatan,
-            COALESCE(SUM(total_denda), 0) AS total_denda
+            COALESCE(SUM(CASE WHEN status IN ("Disewa", "Dikembalikan") THEN total_bayar ELSE 0 END), 0) AS total_pendapatan,
+            COALESCE(SUM(CASE WHEN status = "Dikembalikan" THEN total_denda ELSE 0 END), 0) AS total_denda
          FROM transaksi_sewa'
     );
     $row = $res ? mysqli_fetch_assoc($res) : null;
     return [
+        'menunggu_konfirmasi' => (int) ($row['menunggu_konfirmasi'] ?? 0),
         'aktif_disewa' => (int) ($row['aktif_disewa'] ?? 0),
         'jumlah_terlambat' => (int) ($row['jumlah_terlambat'] ?? 0),
         'total_selesai' => (int) ($row['total_selesai'] ?? 0),
@@ -298,10 +393,12 @@ function ambilLaporanTransaksi(mysqli $con, string $dari, string $sampai, string
     $types = 'ss';
     $params = [$dari, $sampai];
 
-    if ($status === 'Disewa' || $status === 'Dikembalikan') {
+    if (in_array($status, ['Menunggu Konfirmasi', 'Disewa', 'Dikembalikan', 'Dibatalkan'], true)) {
         $sql .= ' AND t.status = ?';
         $types .= 's';
         $params[] = $status;
+    } else {
+        $sql .= ' AND t.status != "Dibatalkan"';
     }
 
     $sql .= ' ORDER BY t.tgl_sewa DESC, t.id DESC';

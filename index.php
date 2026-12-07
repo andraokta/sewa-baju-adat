@@ -3,18 +3,23 @@ require_once __DIR__ . '/config/koneksi.php';
 require_once __DIR__ . '/model/model_baju.php';
 require_once __DIR__ . '/model/model_transaksi.php';
 
-$page = $_GET['page'] ?? (isLoggedIn() ? 'dashboard' : 'login');
-$allowedPages = ['login', 'dashboard', 'katalog', 'transaksi', 'struk', 'laporan'];
+$defaultPage = isAdmin() ? 'dashboard' : 'beranda';
+$page = $_GET['page'] ?? $defaultPage;
+$allowedPages = ['beranda', 'login', 'register', 'pesanan_saya', 'dashboard', 'katalog', 'transaksi', 'struk', 'laporan'];
 if (!in_array($page, $allowedPages, true)) {
-    $page = isLoggedIn() ? 'dashboard' : 'login';
+    $page = $defaultPage;
 }
 
-if ($page === 'login' && isLoggedIn()) {
-    header('Location: index.php?page=dashboard');
+if (($page === 'login' || $page === 'register') && isLoggedIn()) {
+    header('Location: index.php?page=' . (isAdmin() ? 'dashboard' : 'beranda'));
     exit;
 }
 
-if ($page !== 'login') {
+if (in_array($page, ['dashboard', 'katalog', 'transaksi', 'laporan'], true)) {
+    requireAdmin();
+} elseif ($page === 'pesanan_saya') {
+    requireCustomer();
+} elseif ($page === 'struk') {
     requireLogin();
 }
 
@@ -22,9 +27,36 @@ $flash = getFlash();
 $csrfToken = getCsrfToken();
 
 switch ($page) {
+    case 'beranda':
+        $pageTitle = 'Wastra | Katalog & Penyewaan Baju Adat Nusantara';
+        $keyword = trim((string) ($_GET['q'] ?? ''));
+        $filterKategori = trim((string) ($_GET['kategori'] ?? ''));
+        $daftarBaju = ambilSemuaBaju($con, $keyword, $filterKategori);
+        $pesanBajuId = isset($_GET['pesan']) ? (int) $_GET['pesan'] : 0;
+        $bajuDipilih = $pesanBajuId > 0 ? ambilBajuById($con, $pesanBajuId) : null;
+        require __DIR__ . '/view/layout/public_header.php';
+        require __DIR__ . '/view/public/beranda.php';
+        require __DIR__ . '/view/layout/public_footer.php';
+        break;
+
+    case 'pesanan_saya':
+        $pageTitle = 'Pesanan Saya | Wastra';
+        $pesananSaya = ambilTransaksiByCustomer($con, (int) $_SESSION['user']['id']);
+        require __DIR__ . '/view/layout/public_header.php';
+        require __DIR__ . '/view/customer/pesanan.php';
+        require __DIR__ . '/view/layout/public_footer.php';
+        break;
+
     case 'login':
-        $pageTitle = 'Masuk Panel Admin | Wastra';
+        $pageTitle = 'Masuk Akun | Wastra';
+        $pesanBajuId = isset($_GET['pesan']) ? (int) $_GET['pesan'] : 0;
         require __DIR__ . '/view/auth/login.php';
+        break;
+
+    case 'register':
+        $pageTitle = 'Daftar Penyewa | Wastra';
+        $pesanBajuId = isset($_GET['pesan']) ? (int) $_GET['pesan'] : 0;
+        require __DIR__ . '/view/auth/register.php';
         break;
 
     case 'dashboard':
@@ -32,6 +64,7 @@ switch ($page) {
         $ringkasanBaju = ringkasanBaju($con);
         $ringkasanTrx = ringkasanTransaksi($con);
         $transaksiAktif = ambilSemuaTransaksi($con, 'Disewa');
+        $pesananMenunggu = ambilSemuaTransaksi($con, 'Menunggu Konfirmasi');
         $bajuPopuler = ambilSemuaBaju($con);
         require __DIR__ . '/view/layout/header.php';
         require __DIR__ . '/view/dashboard/index.php';
@@ -69,7 +102,12 @@ switch ($page) {
         $trx = $id > 0 ? ambilTransaksiById($con, $id) : null;
         if (!$trx) {
             setFlash('error', 'Nota transaksi tidak ditemukan.');
-            header('Location: index.php?page=transaksi');
+            header('Location: index.php?page=' . (isAdmin() ? 'transaksi' : 'pesanan_saya'));
+            exit;
+        }
+        if (isCustomer() && (int) ($trx['customer_id'] ?? 0) !== (int) $_SESSION['user']['id']) {
+            setFlash('error', 'Anda tidak memiliki akses ke nota transaksi tersebut.');
+            header('Location: index.php?page=pesanan_saya');
             exit;
         }
         $pageTitle = 'Nota ' . $trx['kode_transaksi'] . ' | Wastra';

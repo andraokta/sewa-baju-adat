@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../model/model_baju.php';
 
-requireLogin();
+requireAdmin();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ../index.php?page=katalog');

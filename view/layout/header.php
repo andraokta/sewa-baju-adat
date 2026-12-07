@@ -41,6 +41,11 @@
                         Laporan Pendapatan
                     </a>
                 </li>
+                <li>
+                    <a href="index.php?page=beranda" class="nav-link">
+                        Lihat Katalog Publik
+                    </a>
+                </li>
             </ul>
         </nav>
 

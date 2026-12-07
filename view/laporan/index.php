@@ -23,9 +23,11 @@
         <div class="field">
             <label for="lap-status">Status Transaksi</label>
             <select id="lap-status" name="status" class="select">
-                <option value="">Semua Status</option>
+                <option value="">Semua Status (Selain Dibatalkan)</option>
+                <option value="Menunggu Konfirmasi" <?php echo $statusFilter === 'Menunggu Konfirmasi' ? 'selected' : ''; ?>>Menunggu Konfirmasi</option>
                 <option value="Disewa" <?php echo $statusFilter === 'Disewa' ? 'selected' : ''; ?>>Sedang Disewa</option>
                 <option value="Dikembalikan" <?php echo $statusFilter === 'Dikembalikan' ? 'selected' : ''; ?>>Dikembalikan</option>
+                <option value="Dibatalkan" <?php echo $statusFilter === 'Dibatalkan' ? 'selected' : ''; ?>>Dibatalkan</option>
             </select>
         </div>
         <div class="btn-group">
@@ -103,6 +105,10 @@
                             <td>
                                 <?php if ($row['status'] === 'Dikembalikan'): ?>
                                     <span class="badge badge-ok">Dikembalikan</span>
+                                <?php elseif ($row['status'] === 'Menunggu Konfirmasi'): ?>
+                                    <span class="badge badge-info">Menunggu Konfirmasi</span>
+                                <?php elseif ($row['status'] === 'Dibatalkan'): ?>
+                                    <span class="badge badge-muted">Dibatalkan</span>
                                 <?php else: ?>
                                     <span class="badge badge-warn">Sedang Disewa</span>
                                 <?php endif; ?>

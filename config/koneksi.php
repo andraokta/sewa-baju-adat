@@ -96,10 +96,44 @@ function isLoggedIn(): bool {
     return isset($_SESSION['user']) && !empty($_SESSION['user']['id']);
 }
 
+function isAdmin(): bool {
+    return isLoggedIn() && (($_SESSION['user']['peran'] ?? '') === 'Admin');
+}
+
+function isCustomer(): bool {
+    return isLoggedIn() && (($_SESSION['user']['peran'] ?? '') === 'Customer');
+}
+
 function requireLogin(): void {
     if (!isLoggedIn()) {
-        setFlash('error', 'Silakan masuk terlebih dahulu untuk mengakses panel pengelolaan.');
+        setFlash('error', 'Silakan masuk terlebih dahulu untuk melanjutkan.');
         header('Location: index.php?page=login');
+        exit;
+    }
+}
+
+function requireAdmin(): void {
+    if (!isLoggedIn()) {
+        setFlash('error', 'Silakan masuk dengan akun Admin untuk mengakses panel pengelolaan.');
+        header('Location: index.php?page=login');
+        exit;
+    }
+    if (!isAdmin()) {
+        setFlash('error', 'Halaman ini khusus untuk pengelola (Admin).');
+        header('Location: index.php?page=beranda');
+        exit;
+    }
+}
+
+function requireCustomer(): void {
+    if (!isLoggedIn()) {
+        setFlash('error', 'Silakan masuk atau daftar sebagai penyewa untuk memesan baju adat.');
+        header('Location: index.php?page=login');
+        exit;
+    }
+    if (!isCustomer()) {
+        setFlash('error', 'Anda sedang masuk sebagai Admin. Gunakan menu Penyewaan di Panel Admin.');
+        header('Location: index.php?page=transaksi');
         exit;
     }
 }
