@@ -1,0 +1,119 @@
+-- Database: db_sewa_baju_adat
+-- Sistem Informasi Penyewaan Baju Adat (Wastra)
+
+CREATE DATABASE IF NOT EXISTS `db_sewa_baju_adat`
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE `db_sewa_baju_adat`;
+
+SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS `transaksi_sewa`;
+DROP TABLE IF EXISTS `baju_adat`;
+DROP TABLE IF EXISTS `users`;
+SET FOREIGN_KEY_CHECKS = 1;
+
+CREATE TABLE `users` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `username` VARCHAR(50) NOT NULL,
+  `password_hash` VARCHAR(255) NOT NULL,
+  `nama_lengkap` VARCHAR(100) NOT NULL,
+  `peran` VARCHAR(30) NOT NULL DEFAULT 'Admin',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_users_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `baju_adat` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `kode_baju` VARCHAR(30) NOT NULL,
+  `nama_baju` VARCHAR(100) NOT NULL,
+  `asal_daerah` VARCHAR(60) NOT NULL,
+  `kategori` ENUM('Pria','Wanita','Anak','Pasangan') NOT NULL DEFAULT 'Wanita',
+  `ukuran` VARCHAR(15) NOT NULL DEFAULT 'All Size',
+  `stok_total` INT(11) NOT NULL DEFAULT 1,
+  `stok_tersedia` INT(11) NOT NULL DEFAULT 1,
+  `harga_sewa` INT(11) NOT NULL DEFAULT 0,
+  `denda_per_hari` INT(11) NOT NULL DEFAULT 25000,
+  `deskripsi` TEXT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_baju_kode` (`kode_baju`),
+  KEY `idx_baju_daerah` (`asal_daerah`),
+  KEY `idx_baju_kategori` (`kategori`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `transaksi_sewa` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `kode_transaksi` VARCHAR(35) NOT NULL,
+  `baju_id` INT(11) NOT NULL,
+  `nama_penyewa` VARCHAR(100) NOT NULL,
+  `no_hp` VARCHAR(25) NOT NULL,
+  `no_identitas` VARCHAR(40) NOT NULL,
+  `alamat_penyewa` VARCHAR(255) NULL,
+  `jumlah_sewa` INT(11) NOT NULL DEFAULT 1,
+  `tgl_sewa` DATE NOT NULL,
+  `tgl_rencana_kembali` DATE NOT NULL,
+  `tgl_kembali_aktual` DATE NULL DEFAULT NULL,
+  `lama_sewa` INT(11) NOT NULL DEFAULT 1,
+  `harga_satuan` INT(11) NOT NULL DEFAULT 0,
+  `denda_satuan` INT(11) NOT NULL DEFAULT 0,
+  `total_biaya_sewa` INT(11) NOT NULL DEFAULT 0,
+  `hari_terlambat` INT(11) NOT NULL DEFAULT 0,
+  `total_denda` INT(11) NOT NULL DEFAULT 0,
+  `total_bayar` INT(11) NOT NULL DEFAULT 0,
+  `status` ENUM('Disewa','Dikembalikan') NOT NULL DEFAULT 'Disewa',
+  `catatan` VARCHAR(255) NULL,
+  `created_by` INT(11) NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_transaksi_kode` (`kode_transaksi`),
+  KEY `idx_transaksi_status` (`status`),
+  KEY `idx_transaksi_tgl_sewa` (`tgl_sewa`),
+  KEY `fk_transaksi_baju` (`baju_id`),
+  KEY `fk_transaksi_user` (`created_by`),
+  CONSTRAINT `fk_transaksi_baju` FOREIGN KEY (`baju_id`) REFERENCES `baju_adat` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_transaksi_user` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Akun default admin (username: admin, password: admin123)
+INSERT INTO `users` (`username`, `password_hash`, `nama_lengkap`, `peran`) VALUES
+('admin', '$2y$12$H25bU1djd5Sb8QmVDSLE6OL0F.w9AfaRT/NZANHn4GPqabV3xNIdS', 'Andra Dwi Okta Ramadhan', 'Admin');
+
+-- Data awal katalog baju adat Nusantara
+INSERT INTO `baju_adat` (`kode_baju`, `nama_baju`, `asal_daerah`, `kategori`, `ukuran`, `stok_total`, `stok_tersedia`, `harga_sewa`, `denda_per_hari`, `deskripsi`) VALUES
+('JT-KK-01', 'Kebaya Kutubaru Solo', 'Jawa Tengah', 'Wanita', 'M / L', 6, 5, 175000, 35000, 'Kebaya kutubaru beludru hitam dengan kain jarik batik sogan dan selendang.'),
+('JT-BJ-02', 'Beskap Jawa Tengah Lengkap', 'Jawa Tengah', 'Pria', 'L / XL', 5, 5, 185000, 35000, 'Beskap landung lengkap dengan blangkon Solo, jarik wiru, dan keris aksesoris.'),
+('SS-BB-03', 'Baju Bodo Makassar', 'Sulawesi Selatan', 'Wanita', 'All Size', 5, 4, 160000, 30000, 'Baju bodo sutera merah marun lengkap dengan sarung sutra dan aksesori kepala.'),
+('BL-PA-04', 'Payas Agung Bali', 'Bali', 'Pasangan', 'M / L', 3, 3, 350000, 60000, 'Set busana adat Payas Agung pasangan dengan kain songket dan hiasan gelungan.'),
+('SB-BK-05', 'Bundo Kanduang Minangkabau', 'Sumatera Barat', 'Wanita', 'M / L', 4, 4, 210000, 40000, 'Baju kurung basiba merah keemasan lengkap dengan tingkuluak tanduk dan songket.'),
+('SU-UB-06', 'Set Ulos & Busana Batak Toba', 'Sumatera Utara', 'Pasangan', 'L', 4, 4, 290000, 50000, 'Busana adat Batak Toba pasangan dilengkapi kain ulos ragidup dan sortali.'),
+('DK-KE-07', 'Kebaya Encim & Pangsi Betawi', 'DKI Jakarta', 'Pasangan', 'M / L', 6, 6, 220000, 40000, 'Kebaya encim bordir bunga dengan kain tumpal serta pangsi dan peci Betawi.'),
+('RI-KM-08', 'Baju Kurung Teluk Belanga Anak', 'Riau', 'Anak', 'S / M', 8, 8, 110000, 20000, 'Set baju kurung Melayu anak bahan satin lembut dengan kain samping songket.');
+
+-- Data awal transaksi sewa (mencerminkan stok tersedia di atas)
+INSERT INTO `transaksi_sewa` (
+  `kode_transaksi`, `baju_id`, `nama_penyewa`, `no_hp`, `no_identitas`, `alamat_penyewa`,
+  `jumlah_sewa`, `tgl_sewa`, `tgl_rencana_kembali`, `tgl_kembali_aktual`,
+  `lama_sewa`, `harga_satuan`, `denda_satuan`, `total_biaya_sewa`,
+  `hari_terlambat`, `total_denda`, `total_bayar`, `status`, `catatan`, `created_by`
+) VALUES
+(
+  'SW-20261201-001', 2, 'Raka Pratama', '081288901122', '3674011203990004', 'Pamulang, Tangerang Selatan',
+  1, '2026-12-01', '2026-12-03', '2026-12-03',
+  2, 185000, 35000, 370000,
+  0, 0, 370000, 'Dikembalikan', 'Untuk acara wisuda, kembali lengkap dan bersih.', 1
+),
+(
+  'SW-20261204-002', 1, 'Nadia Kusuma', '081377654321', '3674025506010002', 'Ciputat, Tangerang Selatan',
+  1, '2026-12-04', '2026-12-06', NULL,
+  2, 175000, 35000, 350000,
+  0, 0, 350000, 'Disewa', 'Acara lamaran keluarga (jaminan KTP asli).', 1
+),
+(
+  'SW-20261206-003', 3, 'Dewi Kartika', '085699123456', '3174094408000007', 'Serpong, Tangerang Selatan',
+  1, '2026-12-06', '2026-12-09', NULL,
+  3, 160000, 30000, 480000,
+  0, 0, 480000, 'Disewa', 'Pentas budaya kampus.', 1
+);
