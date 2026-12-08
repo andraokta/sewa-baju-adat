@@ -74,10 +74,12 @@ CREATE TABLE `transaksi_sewa` (
   `sisa_bayar` INT(11) NOT NULL DEFAULT 0,
   `total_bayar` INT(11) NOT NULL DEFAULT 0,
   `status_pembayaran` ENUM('Belum Bayar','DP Dibayar','Menunggu Verifikasi Lunas','Lunas') NOT NULL DEFAULT 'DP Dibayar',
-  `bukti_dp` VARCHAR(255) NULL DEFAULT NULL,
-  `bukti_pelunasan` VARCHAR(255) NULL DEFAULT NULL,
+  `metode_dp` VARCHAR(40) NOT NULL DEFAULT 'Transfer BCA',
+  `ref_dp` VARCHAR(60) NULL DEFAULT NULL,
   `metode_pelunasan` VARCHAR(40) NULL DEFAULT NULL,
-  `status_pengiriman` ENUM('Menunggu','Siap Diambil','Dalam Pengiriman','Sudah Diterima') NOT NULL DEFAULT 'Menunggu',
+  `ref_pelunasan` VARCHAR(60) NULL DEFAULT NULL,
+  `status_pengiriman` ENUM('Menunggu','Siap Diambil','Dalam Pengiriman','Sudah Diterima','Pengajuan Kembali') NOT NULL DEFAULT 'Menunggu',
+  `metode_pengembalian` VARCHAR(40) NULL DEFAULT NULL,
   `no_resi` VARCHAR(60) NULL DEFAULT NULL,
   `status` ENUM('Menunggu Konfirmasi','Disewa','Dikembalikan','Dibatalkan') NOT NULL DEFAULT 'Disewa',
   `catatan` VARCHAR(255) NULL,
@@ -118,29 +120,29 @@ INSERT INTO `transaksi_sewa` (
   `kode_transaksi`, `baju_id`, `customer_id`, `nama_penyewa`, `no_hp`, `no_identitas`, `alamat_penyewa`, `metode_pengambilan`,
   `ukuran_dipilih`, `jumlah_sewa`, `tgl_sewa`, `tgl_rencana_kembali`, `tgl_kembali_aktual`,
   `lama_sewa`, `harga_satuan`, `denda_satuan`, `ongkir`, `total_biaya_sewa`,
-  `hari_terlambat`, `total_denda`, `nominal_dp`, `sisa_bayar`, `total_bayar`, `status_pembayaran`, `status_pengiriman`, `no_resi`, `status`, `catatan`, `created_by`
+  `hari_terlambat`, `total_denda`, `nominal_dp`, `sisa_bayar`, `total_bayar`, `status_pembayaran`, `metode_dp`, `ref_dp`, `status_pengiriman`, `no_resi`, `status`, `catatan`, `created_by`
 ) VALUES
 (
   'SW-20261201-001', 2, NULL, 'Raka Pratama', '081288901122', '3674011203990004', 'Pamulang, Tangerang Selatan', 'Ambil di Tempat',
   'L', 1, '2026-12-01', '2026-12-03', '2026-12-03',
   2, 185000, 35000, 0, 370000,
-  0, 0, 370000, 0, 370000, 'Lunas', 'Sudah Diterima', NULL, 'Dikembalikan', 'Untuk acara wisuda, kembali lengkap dan bersih.', 1
+  0, 0, 370000, 0, 370000, 'Lunas', 'Tunai di Studio', 'LNS-20261201-001', 'Sudah Diterima', NULL, 'Dikembalikan', 'Untuk acara wisuda, kembali lengkap dan bersih.', 1
 ),
 (
   'SW-20261204-002', 1, 2, 'Nadia Kusuma', '081377654321', '3674025506010002', 'Ciputat, Tangerang Selatan', 'Dikirim',
   'M', 1, '2026-12-04', '2026-12-06', NULL,
   2, 175000, 35000, 25000, 350000,
-  0, 0, 187500, 187500, 375000, 'DP Dibayar', 'Sudah Diterima', 'KRR-20261204-002', 'Disewa', 'Acara lamaran keluarga, dikirim via kurir studio.', 1
+  0, 0, 187500, 187500, 375000, 'DP Dibayar', 'Transfer BCA', 'DP-20261204-002', 'Sudah Diterima', 'KRR-20261204-002', 'Disewa', 'Acara lamaran keluarga, dikirim via kurir studio.', 1
 ),
 (
   'SW-20261206-003', 3, NULL, 'Dewi Kartika', '085699123456', '3174094408000007', 'Serpong, Tangerang Selatan', 'Ambil di Tempat',
   'All Size', 1, '2026-12-06', '2026-12-09', NULL,
   3, 160000, 30000, 0, 480000,
-  0, 0, 240000, 240000, 480000, 'DP Dibayar', 'Siap Diambil', NULL, 'Disewa', 'Pentas budaya kampus.', 1
+  0, 0, 240000, 240000, 480000, 'DP Dibayar', 'QRIS', 'DP-20261206-003', 'Siap Diambil', NULL, 'Disewa', 'Pentas budaya kampus.', 1
 ),
 (
   'SW-20261207-004', 5, 2, 'Nadia Kusuma', '081377654321', '3674025506010002', 'Ciputat, Tangerang Selatan', 'Dikirim',
   'M', 1, '2026-12-10', '2026-12-12', NULL,
   2, 210000, 40000, 25000, 420000,
-  0, 0, 222500, 222500, 445000, 'DP Dibayar', 'Menunggu', NULL, 'Menunggu Konfirmasi', 'Pemesanan online untuk acara resepsi.', 2
+  0, 0, 222500, 222500, 445000, 'DP Dibayar', 'Transfer BCA', 'DP-20261207-004', 'Menunggu', NULL, 'Menunggu Konfirmasi', 'Pemesanan online untuk acara resepsi.', 2
 );

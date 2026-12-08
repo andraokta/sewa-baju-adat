@@ -17,7 +17,7 @@ foreach ($pesananSaya as $p) {
     <div>
         <div class="page-kicker">Akun Penyewa</div>
         <h1>Pesanan Saya</h1>
-        <p class="page-lead">Pantau status pesanan, unggah bukti transfer DP, lacak pengiriman kurir, atau cetak nota bukti sewa Anda.</p>
+        <p class="page-lead">Pantau status pesanan, konfirmasi pelunasan sisa DP, ajukan pengembalian busana, atau cetak nota resmi.</p>
     </div>
     <div class="head-actions">
         <a href="index.php?page=beranda" class="btn btn-primary">Pesan Baju Adat Lagi</a>
@@ -33,7 +33,7 @@ foreach ($pesananSaya as $p) {
     <article class="ledger-cell">
         <div class="ledger-label">Sedang Disewa</div>
         <div class="ledger-value tabular"><?php echo $jmlAktif; ?> Transaksi</div>
-        <div class="ledger-meta">Perhatikan jadwal pengembalian agar bebas denda</div>
+        <div class="ledger-meta">Klik Ajukan Kembali saat busana siap dikembalikan</div>
     </article>
     <article class="ledger-cell">
         <div class="ledger-label">Riwayat Selesai</div>
@@ -46,7 +46,7 @@ foreach ($pesananSaya as $p) {
     <div class="surface-head">
         <div>
             <h2>Riwayat Pemesanan (<?php echo count($pesananSaya); ?>)</h2>
-            <p class="surface-note">Rekening transfer DP: BCA 7120-8891-00 a.n. Studio Wastra Nusantara.</p>
+            <p class="surface-note">Rekening pembayaran: BCA 7120-8891-00 a.n. Studio Wastra Nusantara (cukup kirim kode referensi, tanpa upload foto).</p>
         </div>
     </div>
 
@@ -63,7 +63,7 @@ foreach ($pesananSaya as $p) {
                     <tr>
                         <th>Kode &amp; Pengiriman</th>
                         <th>Busana &amp; Jadwal</th>
-                        <th>DP &amp; Total Biaya</th>
+                        <th>DP &amp; Pelunasan</th>
                         <th>Status</th>
                         <th>Aksi</th>
                     </tr>
@@ -73,10 +73,11 @@ foreach ($pesananSaya as $p) {
                         <?php
                         $telat = $trx['status'] === 'Disewa' ? hitungHariTerlambat($trx['tgl_rencana_kembali']) : 0;
                         $estDendaBerjalan = $telat * (int) $trx['denda_satuan'] * (int) $trx['jumlah_sewa'];
-                        $buktiAda = !empty($trx['bukti_dp']) && file_exists(__DIR__ . '/../../' . $trx['bukti_dp']);
-                        $buktiLunasAda = !empty($trx['bukti_pelunasan']) && file_exists(__DIR__ . '/../../' . $trx['bukti_pelunasan']);
                         $sisaBayar = (int) ($trx['sisa_bayar'] ?? 0);
                         $statusBayar = (string) ($trx['status_pembayaran'] ?? 'DP Dibayar');
+                        $statusKirim = (string) ($trx['status_pengiriman'] ?? 'Menunggu');
+                        $bisaPelunasan = $sisaBayar > 0 && in_array($trx['status'], ['Menunggu Konfirmasi', 'Disewa'], true);
+                        $bisaAjukanKembali = $trx['status'] === 'Disewa' && in_array($statusKirim, ['Sudah Diterima', 'Siap Diambil'], true);
                         ?>
                         <tr>
                             <td>
@@ -87,7 +88,10 @@ foreach ($pesananSaya as $p) {
                                         (+<?php echo formatRupiah($trx['ongkir']); ?>)
                                     <?php endif; ?>
                                 </div>
-                                <div class="cell-sub">Logistik: <?php echo e($trx['status_pengiriman'] ?? 'Menunggu'); ?></div>
+                                <div class="cell-sub">Logistik: <?php echo e($statusKirim); ?></div>
+                                <?php if (!empty($trx['metode_pengembalian']) && $statusKirim === 'Pengajuan Kembali'): ?>
+                                    <div class="cell-sub">Kembali via: <strong><?php echo e($trx['metode_pengembalian']); ?></strong></div>
+                                <?php endif; ?>
                                 <?php if (!empty($trx['no_resi'])): ?>
                                     <div class="cell-sub">Resi: <span class="code-chip"><?php echo e($trx['no_resi']); ?></span></div>
                                 <?php endif; ?>
@@ -101,20 +105,17 @@ foreach ($pesananSaya as $p) {
                             </td>
                             <td class="tabular">
                                 <div class="cell-title">Total: <?php echo formatRupiah($trx['total_bayar']); ?></div>
-                                <div class="cell-sub">DP: <?php echo formatRupiah($trx['nominal_dp'] ?? 0); ?> | Sisa: <?php echo formatRupiah($trx['sisa_bayar'] ?? 0); ?></div>
+                                <div class="cell-sub">DP: <?php echo formatRupiah($trx['nominal_dp'] ?? 0); ?> | Sisa: <?php echo formatRupiah($sisaBayar); ?></div>
+                                <?php if (!empty($trx['ref_dp'])): ?>
+                                    <div class="cell-sub">Ref DP: <?php echo e($trx['ref_dp']); ?> (<?php echo e($trx['metode_dp'] ?? 'Transfer BCA'); ?>)</div>
+                                <?php endif; ?>
+                                <?php if (!empty($trx['ref_pelunasan'])): ?>
+                                    <div class="cell-sub">Ref Lunas: <?php echo e($trx['ref_pelunasan']); ?> (<?php echo e($trx['metode_pelunasan'] ?? '-'); ?>)</div>
+                                <?php endif; ?>
                                 <?php if ((int) $trx['total_denda'] > 0): ?>
                                     <div class="cell-sub">Denda final: <?php echo formatRupiah($trx['total_denda']); ?></div>
                                 <?php elseif ($estDendaBerjalan > 0): ?>
                                     <div class="cell-sub">Est. denda berjalan: <?php echo formatRupiah($estDendaBerjalan); ?></div>
-                                <?php endif; ?>
-                                <?php if ($buktiAda): ?>
-                                    <div class="cell-sub"><a href="<?php echo e(assetUrl($trx['bukti_dp'])); ?>" target="_blank" rel="noopener" class="text-link">Lihat Bukti DP</a></div>
-                                <?php endif; ?>
-                                <?php if ($buktiLunasAda): ?>
-                                    <div class="cell-sub"><a href="<?php echo e(assetUrl($trx['bukti_pelunasan'])); ?>" target="_blank" rel="noopener" class="text-link">Lihat Bukti Pelunasan</a></div>
-                                <?php endif; ?>
-                                <?php if (!empty($trx['metode_pelunasan']) && $statusBayar !== 'Lunas'): ?>
-                                    <div class="cell-sub">Pelunasan: <?php echo e($trx['metode_pelunasan']); ?></div>
                                 <?php endif; ?>
                             </td>
                             <td>
@@ -124,6 +125,8 @@ foreach ($pesananSaya as $p) {
                                     <span class="badge badge-ok">Dikembalikan</span>
                                 <?php elseif ($trx['status'] === 'Dibatalkan'): ?>
                                     <span class="badge badge-muted">Dibatalkan</span>
+                                <?php elseif ($statusKirim === 'Pengajuan Kembali'): ?>
+                                    <span class="badge badge-info">Menunggu Terima Studio</span>
                                 <?php elseif ($telat > 0): ?>
                                     <span class="badge badge-err">Terlambat <?php echo $telat; ?> hari</span>
                                 <?php else: ?>
@@ -134,11 +137,43 @@ foreach ($pesananSaya as $p) {
                                 </div>
                             </td>
                             <td>
-                                <div class="btn-group">
-                                    <?php if ($sisaBayar > 0 && in_array($trx['status'], ['Menunggu Konfirmasi', 'Disewa'], true)): ?>
+                                <div class="action-cell">
+                                    <?php
+                                    // Tentukan 1 tombol aksi utama sesuai tahapan pesanan
+                                    $primaryAction = 'nota';
+                                    if ($trx['status'] === 'Disewa' && $statusKirim === 'Dalam Pengiriman') {
+                                        $primaryAction = 'terima';
+                                    } elseif ($bisaAjukanKembali) {
+                                        $primaryAction = 'kembali';
+                                    } elseif ($bisaPelunasan && $statusBayar !== 'Menunggu Verifikasi Lunas') {
+                                        $primaryAction = 'pelunasan';
+                                    }
+                                    ?>
+
+                                    <?php if ($primaryAction === 'terima'): ?>
+                                        <form method="post" action="controller/ctrl_transaksi.php">
+                                            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
+                                            <input type="hidden" name="aksi" value="terima_customer">
+                                            <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
+                                            <button type="submit" class="btn btn-primary btn-sm">Konfirmasi Diterima</button>
+                                        </form>
+                                    <?php elseif ($primaryAction === 'kembali'): ?>
                                         <button
                                             type="button"
-                                            class="btn <?php echo $statusBayar === 'Menunggu Verifikasi Lunas' ? 'btn-secondary' : 'btn-gold'; ?> btn-sm"
+                                            class="btn btn-primary btn-sm"
+                                            data-open-ajukan-kembali
+                                            data-id="<?php echo (int) $trx['id']; ?>"
+                                            data-kode="<?php echo e($trx['kode_transaksi']); ?>"
+                                            data-baju="<?php echo e($trx['nama_baju']); ?>"
+                                            data-sisa="<?php echo $sisaBayar; ?>"
+                                            data-denda-est="<?php echo $estDendaBerjalan; ?>"
+                                        >
+                                            Ajukan Kembali
+                                        </button>
+                                    <?php elseif ($primaryAction === 'pelunasan'): ?>
+                                        <button
+                                            type="button"
+                                            class="btn btn-gold btn-sm"
                                             data-open-pelunasan
                                             data-id="<?php echo (int) $trx['id']; ?>"
                                             data-kode="<?php echo e($trx['kode_transaksi']); ?>"
@@ -148,37 +183,52 @@ foreach ($pesananSaya as $p) {
                                             data-sisa="<?php echo $sisaBayar; ?>"
                                             data-denda-est="<?php echo $estDendaBerjalan; ?>"
                                         >
-                                            <?php echo $statusBayar === 'Menunggu Verifikasi Lunas' ? 'Ubah Pelunasan' : 'Bayar Pelunasan'; ?>
+                                            Bayar Pelunasan
                                         </button>
+                                    <?php else: ?>
+                                        <a href="index.php?page=struk&amp;id=<?php echo (int) $trx['id']; ?>" class="btn btn-secondary btn-sm">Lihat Nota</a>
                                     <?php endif; ?>
-                                    <a href="index.php?page=struk&amp;id=<?php echo (int) $trx['id']; ?>" class="btn btn-secondary btn-sm">Lihat Nota</a>
-                                    <?php if ($trx['status'] === 'Disewa' && ($trx['status_pengiriman'] ?? '') === 'Dalam Pengiriman'): ?>
-                                        <form method="post" action="controller/ctrl_transaksi.php">
-                                            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
-                                            <input type="hidden" name="aksi" value="terima_customer">
-                                            <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
-                                            <button type="submit" class="btn btn-primary btn-sm">Konfirmasi Diterima</button>
-                                        </form>
-                                    <?php endif; ?>
-                                    <?php if ($trx['status'] === 'Menunggu Konfirmasi'): ?>
-                                        <form method="post" action="controller/ctrl_transaksi.php" data-confirm="Batalkan pesanan <?php echo e($trx['kode_transaksi']); ?>?">
-                                            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
-                                            <input type="hidden" name="aksi" value="batal_customer">
-                                            <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
-                                            <button type="submit" class="btn btn-danger btn-sm">Batalkan</button>
-                                        </form>
+
+                                    <?php
+                                    $hasSecondary = ($primaryAction !== 'nota')
+                                        || ($bisaPelunasan && $primaryAction !== 'pelunasan')
+                                        || ($trx['status'] === 'Menunggu Konfirmasi');
+                                    ?>
+                                    <?php if ($hasSecondary): ?>
+                                        <details class="action-menu">
+                                            <summary class="btn btn-secondary btn-sm">Lainnya</summary>
+                                            <div class="action-menu-list">
+                                                <?php if ($bisaPelunasan && $primaryAction !== 'pelunasan'): ?>
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-gold btn-sm"
+                                                        data-open-pelunasan
+                                                        data-id="<?php echo (int) $trx['id']; ?>"
+                                                        data-kode="<?php echo e($trx['kode_transaksi']); ?>"
+                                                        data-baju="<?php echo e($trx['nama_baju']); ?>"
+                                                        data-total="<?php echo (int) $trx['total_bayar']; ?>"
+                                                        data-dp="<?php echo (int) ($trx['nominal_dp'] ?? 0); ?>"
+                                                        data-sisa="<?php echo $sisaBayar; ?>"
+                                                        data-denda-est="<?php echo $estDendaBerjalan; ?>"
+                                                    >
+                                                        <?php echo $statusBayar === 'Menunggu Verifikasi Lunas' ? 'Ubah Ref Pelunasan' : 'Bayar Pelunasan'; ?>
+                                                    </button>
+                                                <?php endif; ?>
+                                                <?php if ($primaryAction !== 'nota'): ?>
+                                                    <a href="index.php?page=struk&amp;id=<?php echo (int) $trx['id']; ?>" class="btn btn-secondary btn-sm">Lihat Nota</a>
+                                                <?php endif; ?>
+                                                <?php if ($trx['status'] === 'Menunggu Konfirmasi'): ?>
+                                                    <form method="post" action="controller/ctrl_transaksi.php" data-confirm="Batalkan pesanan <?php echo e($trx['kode_transaksi']); ?>?">
+                                                        <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
+                                                        <input type="hidden" name="aksi" value="batal_customer">
+                                                        <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
+                                                        <button type="submit" class="btn btn-danger btn-sm">Batalkan Pesanan</button>
+                                                    </form>
+                                                <?php endif; ?>
+                                            </div>
+                                        </details>
                                     <?php endif; ?>
                                 </div>
-                                <?php if (!$buktiAda && $statusBayar !== 'Lunas' && in_array($trx['status'], ['Menunggu Konfirmasi', 'Disewa'], true)): ?>
-                                    <form method="post" action="controller/ctrl_transaksi.php" enctype="multipart/form-data" class="inline-upload">
-                                        <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
-                                        <input type="hidden" name="aksi" value="upload_bukti_dp">
-                                        <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
-                                        <label for="up-dp-<?php echo (int) $trx['id']; ?>" class="sr-only">Pilih bukti transfer DP</label>
-                                        <input id="up-dp-<?php echo (int) $trx['id']; ?>" type="file" name="bukti_dp" accept="image/jpeg,image/png,image/webp" required class="input-file-compact">
-                                        <button type="submit" class="btn btn-secondary btn-sm">Upload Bukti DP</button>
-                                    </form>
-                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -200,9 +250,9 @@ foreach ($pesananSaya as $p) {
             <button type="button" class="btn btn-secondary btn-sm" data-close-modal="pelunasan-modal" aria-label="Tutup dialog pelunasan">Tutup</button>
         </div>
 
-        <form method="post" action="controller/ctrl_transaksi.php" enctype="multipart/form-data" class="form-stack" data-loading>
+        <form method="post" action="controller/ctrl_transaksi.php" class="form-stack" data-loading>
             <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
-            <input type="hidden" name="aksi" value="upload_bukti_pelunasan">
+            <input type="hidden" name="aksi" value="ajukan_pelunasan">
             <input type="hidden" id="lunas-trx-id" name="transaksi_id" value="">
 
             <div class="estimate-box" aria-live="polite">
@@ -228,30 +278,89 @@ foreach ($pesananSaya as $p) {
                 <span class="field-label">Metode Pelunasan</span>
                 <div class="radio-group" role="radiogroup" aria-label="Pilih metode pelunasan">
                     <label class="radio-option">
-                        <input type="radio" name="metode_pelunasan" value="Transfer Bank" checked>
-                        <span>Transfer Bank (BCA)</span>
+                        <input type="radio" name="metode_pelunasan" value="Transfer BCA" checked>
+                        <span>Transfer BCA</span>
                     </label>
                     <label class="radio-option">
                         <input type="radio" name="metode_pelunasan" value="QRIS">
                         <span>QRIS Studio</span>
                     </label>
                     <label class="radio-option">
+                        <input type="radio" name="metode_pelunasan" value="E-Wallet">
+                        <span>E-Wallet</span>
+                    </label>
+                    <label class="radio-option">
                         <input type="radio" name="metode_pelunasan" value="Tunai di Studio / COD">
-                        <span>Tunai di Studio / COD</span>
+                        <span>Tunai / COD</span>
                     </label>
                 </div>
                 <span id="lunas-rek-hint" class="field-hint">Transfer sisa pembayaran ke BCA 7120-8891-00 a.n. Studio Wastra Nusantara.</span>
             </div>
 
             <div class="field">
-                <label for="lunas-bukti" id="lunas-bukti-label">Upload Bukti Pelunasan (Wajib, JPG/PNG/WEBP maks 2MB)</label>
-                <input id="lunas-bukti" name="bukti_pelunasan" type="file" accept="image/jpeg,image/png,image/webp" required class="input">
-                <span class="field-hint">Setelah dikirim, admin akan memverifikasi dan status pembayaran otomatis berubah menjadi Lunas.</span>
+                <label for="lunas-ref">No. Referensi / Berita Transfer (Opsional)</label>
+                <input id="lunas-ref" name="ref_pelunasan" type="text" maxlength="60" class="input" placeholder="Kosongkan untuk generate kode otomatis">
+                <span class="field-hint">Hemat penyimpanan server: cukup simpan nomor referensi transaksi, admin tinggal 1 klik Verifikasi Lunas.</span>
             </div>
 
             <div class="btn-group">
                 <button type="submit" class="btn btn-primary" data-busy-text="Mengirim pelunasan...">Kirim Konfirmasi Pelunasan</button>
                 <button type="button" class="btn btn-secondary" data-close-modal="pelunasan-modal">Batal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="ajukan-kembali-modal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="kembali-cust-title">
+        <div class="modal-head">
+            <div>
+                <h2 id="kembali-cust-title">Ajukan Pengembalian Busana</h2>
+                <p class="surface-note">
+                    Kode <strong id="kembali-cust-kode"></strong> (<span id="kembali-cust-baju"></span>)
+                </p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-close-modal="ajukan-kembali-modal" aria-label="Tutup dialog pengembalian">Tutup</button>
+        </div>
+
+        <form method="post" action="controller/ctrl_transaksi.php" class="form-stack" data-loading>
+            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
+            <input type="hidden" name="aksi" value="ajukan_kembali_customer">
+            <input type="hidden" id="kembali-cust-id" name="transaksi_id" value="">
+
+            <div class="estimate-box" aria-live="polite">
+                <div class="estimate-row">
+                    <span>Sisa Pelunasan Sewa</span>
+                    <span id="kembali-cust-sisa" class="tabular">Rp 0</span>
+                </div>
+                <div id="kembali-cust-denda-row" class="estimate-row" hidden>
+                    <span>Estimasi Denda Keterlambatan</span>
+                    <span id="kembali-cust-denda" class="tabular">Rp 0</span>
+                </div>
+            </div>
+
+            <div class="field">
+                <span class="field-label">Cara Pengembalian Busana</span>
+                <div class="radio-group" role="radiogroup" aria-label="Pilih cara pengembalian busana">
+                    <label class="radio-option">
+                        <input type="radio" name="metode_pengembalian" value="Antar ke Studio" checked>
+                        <span>Antar Sendiri ke Studio</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="metode_pengembalian" value="Jemput Kurir">
+                        <span>Dijemput Kurir Studio</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="kembali-cust-catatan">Catatan Kondisi Busana (Opsional)</label>
+                <input id="kembali-cust-catatan" name="catatan_kembali" type="text" maxlength="140" class="input" placeholder="Misal: Lengkap beserta aksesoris, siap dijemput jam 15.00">
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary" data-busy-text="Mengirim pengajuan...">Konfirmasi Pengembalian</button>
+                <button type="button" class="btn btn-secondary" data-close-modal="ajukan-kembali-modal">Batal</button>
             </div>
         </form>
     </div>

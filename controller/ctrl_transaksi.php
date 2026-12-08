@@ -12,7 +12,7 @@ $aksi = $_POST['aksi'] ?? '';
 
 if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
     setFlash('error', 'Token keamanan tidak valid. Muat ulang halaman lalu coba lagi.');
-    $customerActions = ['pesan_customer', 'batal_customer', 'upload_bukti_dp', 'upload_bukti_pelunasan', 'terima_customer'];
+    $customerActions = ['pesan_customer', 'batal_customer', 'ajukan_pelunasan', 'ajukan_kembali_customer', 'terima_customer'];
     $fallback = in_array($aksi, $customerActions, true) ? 'beranda' : 'transaksi';
     header('Location: ../index.php?page=' . $fallback);
     exit;
@@ -29,6 +29,10 @@ if ($aksi === 'pesan_customer') {
     $alamatPenyewa = trim((string) ($_POST['alamat_penyewa'] ?? ($_SESSION['user']['alamat'] ?? '')));
     $metodePengambilan = (($_POST['metode_pengambilan'] ?? 'Ambil di Tempat') === 'Dikirim') ? 'Dikirim' : 'Ambil di Tempat';
     $opsiBayar = (string) ($_POST['opsi_bayar'] ?? 'dp50');
+    $metodeDpInput = trim((string) ($_POST['metode_dp'] ?? 'Transfer BCA'));
+    $allowedMetodeBayar = ['Transfer BCA', 'QRIS', 'E-Wallet', 'Tunai di Studio'];
+    $metodeDp = in_array($metodeDpInput, $allowedMetodeBayar, true) ? $metodeDpInput : 'Transfer BCA';
+    $refDp = substr(trim((string) ($_POST['ref_dp'] ?? '')), 0, 60);
     $ukuranDipilih = trim((string) ($_POST['ukuran_dipilih'] ?? ''));
     $jumlahSewa = (int) ($_POST['jumlah_sewa'] ?? 1);
     $tglSewa = trim((string) ($_POST['tgl_sewa'] ?? date('Y-m-d')));
@@ -62,13 +66,6 @@ if ($aksi === 'pesan_customer') {
     $nominalDp = $opsiBayar === 'lunas' ? $estimasiTagihan : (int) round($estimasiTagihan * 0.5);
     $userId = (int) $_SESSION['user']['id'];
 
-    $uploadBukti = simpanUploadBuktiDp($_FILES['bukti_dp'] ?? null);
-    if (!$uploadBukti['ok']) {
-        setFlash('error', $uploadBukti['message']);
-        header('Location: ../index.php?page=beranda&pesan=' . $bajuId);
-        exit;
-    }
-
     $hasil = buatTransaksiSewa($con, [
         'baju_id' => $bajuId,
         'customer_id' => $userId,
@@ -79,7 +76,8 @@ if ($aksi === 'pesan_customer') {
         'metode_pengambilan' => $metodePengambilan,
         'ukuran_dipilih' => $ukuranDipilih,
         'nominal_dp' => $nominalDp,
-        'bukti_dp' => $uploadBukti['path'],
+        'metode_dp' => $metodeDp,
+        'ref_dp' => $refDp,
         'jumlah_sewa' => $jumlahSewa,
         'tgl_sewa' => $tglSewa,
         'tgl_rencana_kembali' => $tglRencanaKembali,
@@ -99,49 +97,36 @@ if ($aksi === 'pesan_customer') {
     exit;
 }
 
-// Aksi khusus Customer: Upload bukti transfer DP susulan
-if ($aksi === 'upload_bukti_dp') {
+// Aksi khusus Customer: Konfirmasi pelunasan sisa bayar via kode referensi (tanpa upload gambar)
+if ($aksi === 'ajukan_pelunasan') {
     requireCustomer();
     $id = (int) ($_POST['transaksi_id'] ?? 0);
-    $upload = simpanUploadBuktiDp($_FILES['bukti_dp'] ?? null);
-    if (!$upload['ok'] || $upload['path'] === null) {
-        setFlash('error', $upload['ok'] ? 'Pilih file gambar bukti transfer terlebih dahulu.' : $upload['message']);
-        header('Location: ../index.php?page=pesanan_saya');
-        exit;
+    $metodeInput = trim((string) ($_POST['metode_pelunasan'] ?? 'Transfer BCA'));
+    $allowedMetode = ['Transfer BCA', 'QRIS', 'E-Wallet', 'Tunai di Studio / COD'];
+    $metodePelunasan = in_array($metodeInput, $allowedMetode, true) ? $metodeInput : 'Transfer BCA';
+    $refInput = substr(trim((string) ($_POST['ref_pelunasan'] ?? '')), 0, 60);
+
+    $hasil = ajukanPelunasanTransaksi($con, $id, (int) $_SESSION['user']['id'], $metodePelunasan, $refInput);
+    if ($hasil['ok']) {
+        setFlash('success', 'Konfirmasi pelunasan via ' . $metodePelunasan . ' (Ref: ' . $hasil['ref'] . ') terkirim. Menunggu verifikasi admin.');
+    } else {
+        setFlash('error', $hasil['message']);
     }
-    $hasil = simpanBuktiDpTransaksi($con, $id, (int) $_SESSION['user']['id'], $upload['path']);
-    setFlash($hasil['ok'] ? 'success' : 'error', $hasil['ok'] ? 'Bukti transfer DP berhasil diunggah dan siap diverifikasi admin.' : $hasil['message']);
     header('Location: ../index.php?page=pesanan_saya');
     exit;
 }
 
-// Aksi khusus Customer: Ajukan pelunasan sisa bayar (Transfer/QRIS/Tunai)
-if ($aksi === 'upload_bukti_pelunasan') {
+// Aksi khusus Customer: Ajukan pengembalian baju yang sedang disewa
+if ($aksi === 'ajukan_kembali_customer') {
     requireCustomer();
     $id = (int) ($_POST['transaksi_id'] ?? 0);
-    $metodeInput = trim((string) ($_POST['metode_pelunasan'] ?? 'Transfer Bank'));
-    $allowedMetode = ['Transfer Bank', 'QRIS', 'Tunai di Studio / COD'];
-    $metodePelunasan = in_array($metodeInput, $allowedMetode, true) ? $metodeInput : 'Transfer Bank';
+    $metodeInput = trim((string) ($_POST['metode_pengembalian'] ?? 'Antar ke Studio'));
+    $metodeKembali = $metodeInput === 'Jemput Kurir' ? 'Jemput Kurir' : 'Antar ke Studio';
+    $catatanKembali = substr(trim((string) ($_POST['catatan_kembali'] ?? '')), 0, 140);
 
-    $upload = simpanUploadBuktiPelunasan($_FILES['bukti_pelunasan'] ?? null);
-    if (!$upload['ok']) {
-        setFlash('error', $upload['message']);
-        header('Location: ../index.php?page=pesanan_saya');
-        exit;
-    }
-
-    if ($metodePelunasan !== 'Tunai di Studio / COD' && $upload['path'] === null) {
-        setFlash('error', 'Unggah gambar bukti transfer atau QRIS terlebih dahulu untuk pelunasan non-tunai.');
-        header('Location: ../index.php?page=pesanan_saya');
-        exit;
-    }
-
-    $hasil = simpanBuktiPelunasanTransaksi($con, $id, (int) $_SESSION['user']['id'], $metodePelunasan, $upload['path']);
+    $hasil = ajukanPengembalianCustomer($con, $id, (int) $_SESSION['user']['id'], $metodeKembali, $catatanKembali);
     if ($hasil['ok']) {
-        $msg = $metodePelunasan === 'Tunai di Studio / COD'
-            ? 'Konfirmasi pelunasan tunai di studio / COD tercatat. Admin akan memverifikasi lunas saat pembayaran diterima.'
-            : 'Bukti pelunasan (' . $metodePelunasan . ') berhasil dikirim dan menunggu verifikasi lunas oleh admin.';
-        setFlash('success', $msg);
+        setFlash('success', 'Pengajuan pengembalian ' . $hasil['kode'] . ' (' . $metodeKembali . ') berhasil dikirim. Admin akan segera memverifikasi penerimaan busana.');
     } else {
         setFlash('error', $hasil['message']);
     }

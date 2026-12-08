@@ -34,8 +34,16 @@
                     Pembayaran: <strong><?php echo e($trx['status_pembayaran'] ?? 'DP Dibayar'); ?></strong>
                     <?php if (!empty($trx['metode_pelunasan'])): ?>
                         (<?php echo e($trx['metode_pelunasan']); ?>)
+                    <?php elseif (!empty($trx['metode_dp'])): ?>
+                        (<?php echo e($trx['metode_dp']); ?>)
                     <?php endif; ?>
                 </div>
+                <?php if (!empty($trx['ref_dp'])): ?>
+                    <div class="cell-sub">Ref DP: <span class="code-chip"><?php echo e($trx['ref_dp']); ?></span></div>
+                <?php endif; ?>
+                <?php if (!empty($trx['ref_pelunasan'])): ?>
+                    <div class="cell-sub">Ref Lunas: <span class="code-chip"><?php echo e($trx['ref_pelunasan']); ?></span></div>
+                <?php endif; ?>
             </div>
         </header>
 
@@ -53,6 +61,9 @@
                     (<?php echo e($trx['status_pengiriman'] ?? 'Menunggu'); ?>)
                     <?php if (!empty($trx['no_resi'])): ?>
                         <br><span class="code-chip">Resi: <?php echo e($trx['no_resi']); ?></span>
+                    <?php endif; ?>
+                    <?php if (!empty($trx['metode_pengembalian'])): ?>
+                        <br>Pengembalian: <strong><?php echo e($trx['metode_pengembalian']); ?></strong>
                     <?php endif; ?>
                 </dd>
                 <dt>Alamat Penyewa / Pengiriman</dt>

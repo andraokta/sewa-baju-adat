@@ -224,10 +224,6 @@ function simpanUploadGambarBaju(?array $file): array {
     return simpanUploadGambar($file, 'baju', 'baju');
 }
 
-function simpanUploadBuktiDp(?array $file): array {
-    return simpanUploadGambar($file, 'bukti', 'dp');
-}
-
-function simpanUploadBuktiPelunasan(?array $file): array {
-    return simpanUploadGambar($file, 'bukti', 'lunas');
+function generateKodeReferensi(string $prefix = 'PAY'): string {
+    return strtoupper($prefix) . '-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
 }
