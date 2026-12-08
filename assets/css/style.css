@@ -1005,52 +1005,6 @@ p {
   gap: 0.55rem;
 }
 
-.action-cell {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.45rem;
-}
-
-.action-menu {
-  display: inline-block;
-}
-
-.action-menu > summary {
-  list-style: none;
-}
-
-.action-menu > summary::-webkit-details-marker {
-  display: none;
-}
-
-.action-menu > summary::after {
-  content: ' v';
-  font-size: 0.72rem;
-  opacity: 0.8;
-}
-
-.action-menu[open] > summary::after {
-  content: ' ^';
-}
-
-.action-menu-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.45rem;
-  padding: 0.55rem;
-  min-width: 165px;
-  background-color: var(--bg-paper);
-  border: 1px solid var(--border-ui);
-  border-radius: var(--radius-md);
-}
-
-.action-menu-list .btn,
-.action-menu-list form {
-  width: 100%;
-}
-
 /* Filter Toolbar */
 .filter-bar {
   display: flex;

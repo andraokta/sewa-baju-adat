@@ -348,34 +348,6 @@
     });
   }
 
-  // Customer return request modal on Pesanan Saya
-  var kembaliCustModal = document.getElementById('ajukan-kembali-modal');
-  var kembaliCustId = document.getElementById('kembali-cust-id');
-  var kembaliCustKode = document.getElementById('kembali-cust-kode');
-  var kembaliCustBaju = document.getElementById('kembali-cust-baju');
-  var kembaliCustSisa = document.getElementById('kembali-cust-sisa');
-  var kembaliCustDendaRow = document.getElementById('kembali-cust-denda-row');
-  var kembaliCustDenda = document.getElementById('kembali-cust-denda');
-
-  document.querySelectorAll('[data-open-ajukan-kembali]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      if (!kembaliCustModal || !kembaliCustId) return;
-      kembaliCustId.value = btn.getAttribute('data-id') || '';
-      if (kembaliCustKode) kembaliCustKode.textContent = btn.getAttribute('data-kode') || '';
-      if (kembaliCustBaju) kembaliCustBaju.textContent = btn.getAttribute('data-baju') || '';
-      var sisaVal = Number(btn.getAttribute('data-sisa') || 0);
-      if (kembaliCustSisa) {
-        kembaliCustSisa.textContent = sisaVal > 0 ? formatRupiah(sisaVal) + ' (belum lunas)' : 'Rp 0 (Lunas)';
-      }
-      var dendaEst = Number(btn.getAttribute('data-denda-est') || 0);
-      if (kembaliCustDendaRow && kembaliCustDenda) {
-        kembaliCustDendaRow.hidden = dendaEst <= 0;
-        kembaliCustDenda.textContent = formatRupiah(dendaEst);
-      }
-      openModalById('ajukan-kembali-modal', btn);
-    });
-  });
-
   // Admin return modal with live late-fee & settlement calculator
   var modalBackdrop = document.getElementById('return-modal');
   var modalCloseBtn = document.getElementById('modal-close-btn');
@@ -463,7 +435,7 @@
       closeSidebar();
       closePublicNav();
       closeReturnModal();
-      ['katalog-modal', 'sewa-modal', 'customer-order-modal', 'pelunasan-modal', 'ajukan-kembali-modal'].forEach(closeModalById);
+      ['katalog-modal', 'sewa-modal', 'customer-order-modal', 'pelunasan-modal'].forEach(closeModalById);
     }
   });
 

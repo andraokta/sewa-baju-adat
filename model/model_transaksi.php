@@ -155,7 +155,7 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
             $refDp = generateKodeReferensi($statusPembayaran === 'Lunas' ? 'LNS' : 'DP');
         }
         $statusPengiriman = $statusAwal === 'Disewa'
-            ? ($metodePengambilan === 'Dikirim' ? 'Menunggu' : 'Siap Diambil')
+            ? ($metodePengambilan === 'Dikirim' ? 'Dalam Pengiriman' : 'Siap Diambil')
             : 'Menunggu';
 
         $stmtIns = mysqli_prepare(
@@ -207,6 +207,14 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
             return ['ok' => false, 'message' => 'Gagal menyimpan transaksi sewa ke database.'];
         }
 
+        if ($statusAwal === 'Disewa' && $metodePengambilan === 'Dikirim') {
+            $resiAuto = sprintf('KRR-%s-%03d', date('Ymd'), $insertedId);
+            $stmtResi = mysqli_prepare($con, 'UPDATE transaksi_sewa SET no_resi = ? WHERE id = ?');
+            mysqli_stmt_bind_param($stmtResi, 'si', $resiAuto, $insertedId);
+            mysqli_stmt_execute($stmtResi);
+            mysqli_stmt_close($stmtResi);
+        }
+
         $stmtStok = mysqli_prepare($con, 'UPDATE baju_adat SET stok_tersedia = stok_tersedia - ? WHERE id = ?');
         mysqli_stmt_bind_param($stmtStok, 'ii', $data['jumlah_sewa'], $data['baju_id']);
         $okStok = mysqli_stmt_execute($stmtStok);
@@ -228,38 +236,41 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
 function konfirmasiPesanan(mysqli $con, int $transaksiId): array {
     $trx = ambilTransaksiById($con, $transaksiId);
     if (!$trx || $trx['status'] !== 'Menunggu Konfirmasi') {
-        return ['ok' => false, 'message' => 'Pesanan tidak ditemukan atau sudah dikonfirmasi sebelumnya.'];
+        return ['ok' => false, 'message' => 'Pesanan tidak ditemukan atau sudah disetujui sebelumnya.'];
     }
 
-    $nextPengiriman = ($trx['metode_pengambilan'] ?? 'Ambil di Tempat') === 'Dikirim' ? 'Menunggu' : 'Siap Diambil';
+    $isDikirim = ($trx['metode_pengambilan'] ?? 'Ambil di Tempat') === 'Dikirim';
+    $nextPengiriman = $isDikirim ? 'Dalam Pengiriman' : 'Siap Diambil';
+    $resi = $isDikirim ? sprintf('KRR-%s-%03d', date('Ymd'), $transaksiId) : null;
+
     $stmt = mysqli_prepare(
         $con,
-        'UPDATE transaksi_sewa SET status = "Disewa", status_pengiriman = ? WHERE id = ? AND status = "Menunggu Konfirmasi"'
+        'UPDATE transaksi_sewa SET status = "Disewa", status_pengiriman = ?, no_resi = ? WHERE id = ? AND status = "Menunggu Konfirmasi"'
     );
     if (!$stmt) {
-        return ['ok' => false, 'message' => 'Gagal memproses konfirmasi pesanan.'];
+        return ['ok' => false, 'message' => 'Gagal memproses persetujuan pesanan.'];
     }
-    mysqli_stmt_bind_param($stmt, 'si', $nextPengiriman, $transaksiId);
+    mysqli_stmt_bind_param($stmt, 'ssi', $nextPengiriman, $resi, $transaksiId);
     mysqli_stmt_execute($stmt);
     $affected = mysqli_stmt_affected_rows($stmt);
     mysqli_stmt_close($stmt);
 
     if ($affected < 1) {
-        return ['ok' => false, 'message' => 'Pesanan tidak ditemukan atau sudah dikonfirmasi sebelumnya.'];
+        return ['ok' => false, 'message' => 'Pesanan tidak ditemukan atau sudah disetujui sebelumnya.'];
     }
-    return ['ok' => true];
+    return ['ok' => true, 'resi' => $resi, 'metode' => $trx['metode_pengambilan'] ?? 'Ambil di Tempat'];
 }
 
-function ajukanPelunasanTransaksi(mysqli $con, int $transaksiId, int $customerId, string $metodePelunasan, string $refPelunasan): array {
+function lunasiOlehCustomer(mysqli $con, int $transaksiId, int $customerId, string $metodePelunasan, string $refPelunasan): array {
     $refFinal = trim($refPelunasan) !== '' ? trim($refPelunasan) : generateKodeReferensi('LNS');
     $stmt = mysqli_prepare(
         $con,
         'UPDATE transaksi_sewa
-         SET metode_pelunasan = ?, ref_pelunasan = ?, status_pembayaran = "Menunggu Verifikasi Lunas"
+         SET nominal_dp = total_bayar, sisa_bayar = 0, status_pembayaran = "Lunas", metode_pelunasan = ?, ref_pelunasan = ?
          WHERE id = ? AND customer_id = ? AND sisa_bayar > 0 AND status IN ("Menunggu Konfirmasi", "Disewa")'
     );
     if (!$stmt) {
-        return ['ok' => false, 'message' => 'Gagal menyimpan konfirmasi pelunasan.'];
+        return ['ok' => false, 'message' => 'Gagal memproses pelunasan pembayaran.'];
     }
     mysqli_stmt_bind_param($stmt, 'ssii', $metodePelunasan, $refFinal, $transaksiId, $customerId);
     mysqli_stmt_execute($stmt);
@@ -269,38 +280,6 @@ function ajukanPelunasanTransaksi(mysqli $con, int $transaksiId, int $customerId
         return ['ok' => false, 'message' => 'Pesanan tidak ditemukan, sudah lunas, atau sudah selesai.'];
     }
     return ['ok' => true, 'ref' => $refFinal];
-}
-
-function ajukanPengembalianCustomer(mysqli $con, int $transaksiId, int $customerId, string $metodeKembali, string $catatanKembali = ''): array {
-    $trx = ambilTransaksiById($con, $transaksiId);
-    if (!$trx || (int) ($trx['customer_id'] ?? 0) !== $customerId || $trx['status'] !== 'Disewa') {
-        return ['ok' => false, 'message' => 'Pesanan tidak ditemukan atau tidak sedang dalam status disewa.'];
-    }
-
-    $catatanFinal = trim((string) ($trx['catatan'] ?? ''));
-    if (trim($catatanKembali) !== '') {
-        $catatanFinal = $catatanFinal !== ''
-            ? ($catatanFinal . ' | Info Kembali: ' . trim($catatanKembali))
-            : ('Info Kembali: ' . trim($catatanKembali));
-    }
-
-    $stmt = mysqli_prepare(
-        $con,
-        'UPDATE transaksi_sewa
-         SET status_pengiriman = "Pengajuan Kembali", metode_pengembalian = ?, catatan = ?
-         WHERE id = ? AND customer_id = ? AND status = "Disewa"'
-    );
-    if (!$stmt) {
-        return ['ok' => false, 'message' => 'Gagal mengajukan pengembalian busana.'];
-    }
-    mysqli_stmt_bind_param($stmt, 'ssii', $metodeKembali, $catatanFinal, $transaksiId, $customerId);
-    mysqli_stmt_execute($stmt);
-    $affected = mysqli_stmt_affected_rows($stmt);
-    mysqli_stmt_close($stmt);
-    if ($affected < 1) {
-        return ['ok' => false, 'message' => 'Pengajuan pengembalian tidak dapat diproses.'];
-    }
-    return ['ok' => true, 'kode' => $trx['kode_transaksi']];
 }
 
 function kirimPesananKurir(mysqli $con, int $transaksiId): array {

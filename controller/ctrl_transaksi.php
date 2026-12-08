@@ -12,7 +12,7 @@ $aksi = $_POST['aksi'] ?? '';
 
 if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
     setFlash('error', 'Token keamanan tidak valid. Muat ulang halaman lalu coba lagi.');
-    $customerActions = ['pesan_customer', 'batal_customer', 'ajukan_pelunasan', 'ajukan_kembali_customer', 'terima_customer'];
+    $customerActions = ['pesan_customer', 'batal_customer', 'lunasi_customer'];
     $fallback = in_array($aksi, $customerActions, true) ? 'beranda' : 'transaksi';
     header('Location: ../index.php?page=' . $fallback);
     exit;
@@ -97,8 +97,8 @@ if ($aksi === 'pesan_customer') {
     exit;
 }
 
-// Aksi khusus Customer: Konfirmasi pelunasan sisa bayar via kode referensi (tanpa upload gambar)
-if ($aksi === 'ajukan_pelunasan') {
+// Aksi khusus Customer: Pelunasan sisa bayar langsung lunas (kode referensi otomatis)
+if ($aksi === 'lunasi_customer') {
     requireCustomer();
     $id = (int) ($_POST['transaksi_id'] ?? 0);
     $metodeInput = trim((string) ($_POST['metode_pelunasan'] ?? 'Transfer BCA'));
@@ -106,40 +106,12 @@ if ($aksi === 'ajukan_pelunasan') {
     $metodePelunasan = in_array($metodeInput, $allowedMetode, true) ? $metodeInput : 'Transfer BCA';
     $refInput = substr(trim((string) ($_POST['ref_pelunasan'] ?? '')), 0, 60);
 
-    $hasil = ajukanPelunasanTransaksi($con, $id, (int) $_SESSION['user']['id'], $metodePelunasan, $refInput);
+    $hasil = lunasiOlehCustomer($con, $id, (int) $_SESSION['user']['id'], $metodePelunasan, $refInput);
     if ($hasil['ok']) {
-        setFlash('success', 'Konfirmasi pelunasan via ' . $metodePelunasan . ' (Ref: ' . $hasil['ref'] . ') terkirim. Menunggu verifikasi admin.');
+        setFlash('success', 'Pelunasan berhasil dicatat (' . $metodePelunasan . ', Ref: ' . $hasil['ref'] . '). Status pembayaran sekarang Lunas.');
     } else {
         setFlash('error', $hasil['message']);
     }
-    header('Location: ../index.php?page=pesanan_saya');
-    exit;
-}
-
-// Aksi khusus Customer: Ajukan pengembalian baju yang sedang disewa
-if ($aksi === 'ajukan_kembali_customer') {
-    requireCustomer();
-    $id = (int) ($_POST['transaksi_id'] ?? 0);
-    $metodeInput = trim((string) ($_POST['metode_pengembalian'] ?? 'Antar ke Studio'));
-    $metodeKembali = $metodeInput === 'Jemput Kurir' ? 'Jemput Kurir' : 'Antar ke Studio';
-    $catatanKembali = substr(trim((string) ($_POST['catatan_kembali'] ?? '')), 0, 140);
-
-    $hasil = ajukanPengembalianCustomer($con, $id, (int) $_SESSION['user']['id'], $metodeKembali, $catatanKembali);
-    if ($hasil['ok']) {
-        setFlash('success', 'Pengajuan pengembalian ' . $hasil['kode'] . ' (' . $metodeKembali . ') berhasil dikirim. Admin akan segera memverifikasi penerimaan busana.');
-    } else {
-        setFlash('error', $hasil['message']);
-    }
-    header('Location: ../index.php?page=pesanan_saya');
-    exit;
-}
-
-// Aksi khusus Customer: Konfirmasi pesanan sudah diterima
-if ($aksi === 'terima_customer') {
-    requireCustomer();
-    $id = (int) ($_POST['transaksi_id'] ?? 0);
-    $hasil = tandaiSudahDiterima($con, $id, (int) $_SESSION['user']['id']);
-    setFlash($hasil['ok'] ? 'success' : 'error', $hasil['ok'] ? 'Status penerimaan busana diperbarui menjadi Sudah Diterima.' : $hasil['message']);
     header('Location: ../index.php?page=pesanan_saya');
     exit;
 }
@@ -233,38 +205,11 @@ if ($aksi === 'konfirmasi') {
     $id = (int) ($_POST['transaksi_id'] ?? 0);
     $hasil = konfirmasiPesanan($con, $id);
     if ($hasil['ok']) {
-        setFlash('success', 'Pesanan berhasil dikonfirmasi. Status berubah menjadi Sedang Disewa.');
+        $infoResi = !empty($hasil['resi']) ? ' Nomor resi kurir ' . $hasil['resi'] . ' dibuat otomatis.' : ' Busana siap diambil di studio.';
+        setFlash('success', 'Pesanan disetujui dan berstatus Sedang Disewa.' . $infoResi);
     } else {
         setFlash('error', $hasil['message']);
     }
-    header('Location: ../index.php?page=transaksi');
-    exit;
-}
-
-if ($aksi === 'kirim_kurir') {
-    $id = (int) ($_POST['transaksi_id'] ?? 0);
-    $hasil = kirimPesananKurir($con, $id);
-    if ($hasil['ok']) {
-        setFlash('success', 'Busana ditandai Dalam Pengiriman dengan resi kurir ' . $hasil['resi'] . '.');
-    } else {
-        setFlash('error', $hasil['message']);
-    }
-    header('Location: ../index.php?page=transaksi');
-    exit;
-}
-
-if ($aksi === 'tandai_diterima') {
-    $id = (int) ($_POST['transaksi_id'] ?? 0);
-    $hasil = tandaiSudahDiterima($con, $id, null);
-    setFlash($hasil['ok'] ? 'success' : 'error', $hasil['ok'] ? 'Status serah terima diperbarui menjadi Sudah Diterima.' : $hasil['message']);
-    header('Location: ../index.php?page=transaksi');
-    exit;
-}
-
-if ($aksi === 'lunasi') {
-    $id = (int) ($_POST['transaksi_id'] ?? 0);
-    $hasil = lunasiPembayaran($con, $id);
-    setFlash($hasil['ok'] ? 'success' : 'error', $hasil['ok'] ? 'Sisa pembayaran transaksi telah ditandai Lunas.' : $hasil['message']);
     header('Location: ../index.php?page=transaksi');
     exit;
 }
