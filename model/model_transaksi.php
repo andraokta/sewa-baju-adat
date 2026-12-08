@@ -94,7 +94,7 @@ function generateKodeTransaksi(mysqli $con, string $tglSewa): string {
 function buatTransaksiSewa(mysqli $con, array $data): array {
     mysqli_begin_transaction($con);
     try {
-        $stmtLock = mysqli_prepare($con, 'SELECT id, nama_baju, stok_tersedia, harga_sewa, denda_per_hari FROM baju_adat WHERE id = ? FOR UPDATE');
+        $stmtLock = mysqli_prepare($con, 'SELECT id, nama_baju, ukuran, stok_tersedia, harga_sewa, denda_per_hari FROM baju_adat WHERE id = ? FOR UPDATE');
         mysqli_stmt_bind_param($stmtLock, 'i', $data['baju_id']);
         mysqli_stmt_execute($stmtLock);
         $resBaju = mysqli_stmt_get_result($stmtLock);
@@ -109,6 +109,15 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
         if ((int) $baju['stok_tersedia'] < $data['jumlah_sewa']) {
             mysqli_rollback($con);
             return ['ok' => false, 'message' => 'Stok tersedia tidak mencukupi (tersisa ' . (int) $baju['stok_tersedia'] . ' unit).'];
+        }
+
+        $opsiUkuran = parseDaftarUkuran($baju['ukuran'] ?? 'All Size');
+        $ukuranDipilih = trim((string) ($data['ukuran_dipilih'] ?? ''));
+        if ($ukuranDipilih === '') {
+            $ukuranDipilih = $opsiUkuran[0];
+        } elseif (!in_array($ukuranDipilih, $opsiUkuran, true)) {
+            mysqli_rollback($con);
+            return ['ok' => false, 'message' => 'Ukuran yang dipilih tidak tersedia untuk busana ini (tersedia: ' . implode(', ', $opsiUkuran) . ').'];
         }
 
         $hargaSatuan = (int) $baju['harga_sewa'];
@@ -146,14 +155,14 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
             $con,
             'INSERT INTO transaksi_sewa (
                 kode_transaksi, baju_id, customer_id, nama_penyewa, no_hp, no_identitas, alamat_penyewa, metode_pengambilan,
-                jumlah_sewa, tgl_sewa, tgl_rencana_kembali, lama_sewa,
+                ukuran_dipilih, jumlah_sewa, tgl_sewa, tgl_rencana_kembali, lama_sewa,
                 harga_satuan, denda_satuan, ongkir, total_biaya_sewa, nominal_dp, sisa_bayar, total_bayar,
                 status_pembayaran, bukti_dp, status_pengiriman, status, catatan, created_by
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         mysqli_stmt_bind_param(
             $stmtIns,
-            'siisssssissiiiiiiiisssssi',
+            'siissssssissiiiiiiiisssssi',
             $kodeTransaksi,
             $data['baju_id'],
             $customerId,
@@ -162,6 +171,7 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
             $data['no_identitas'],
             $data['alamat_penyewa'],
             $metodePengambilan,
+            $ukuranDipilih,
             $data['jumlah_sewa'],
             $data['tgl_sewa'],
             $data['tgl_rencana_kembali'],

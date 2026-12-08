@@ -147,6 +147,24 @@ function requireCustomer(): void {
 
 define('ONGKIR_KIRIM', 25000);
 
+function parseDaftarUkuran(?string $ukuranBaju): array {
+    $raw = trim((string) ($ukuranBaju ?? ''));
+    if ($raw === '') {
+        return ['All Size'];
+    }
+    $parts = preg_split('/[\/,|]+/', $raw);
+    $opsi = [];
+    if (is_array($parts)) {
+        foreach ($parts as $item) {
+            $clean = trim($item);
+            if ($clean !== '' && !in_array($clean, $opsi, true)) {
+                $opsi[] = $clean;
+            }
+        }
+    }
+    return empty($opsi) ? ['All Size'] : $opsi;
+}
+
 function hitungHariTerlambat(string $tglRencana, ?string $tglBanding = null): int {
     $batas = strtotime($tglRencana);
     $aktual = strtotime($tglBanding ?: date('Y-m-d'));

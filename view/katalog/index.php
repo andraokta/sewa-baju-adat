@@ -52,8 +52,9 @@
                     </select>
                 </div>
                 <div class="field">
-                    <label for="edit_ukuran">Ukuran</label>
-                    <input id="edit_ukuran" name="ukuran" type="text" class="input" required value="<?php echo e($bajuEdit['ukuran']); ?>">
+                    <label for="edit_ukuran">Ukuran Tersedia</label>
+                    <input id="edit_ukuran" name="ukuran" type="text" maxlength="40" class="input" required value="<?php echo e($bajuEdit['ukuran']); ?>" placeholder="S / M / L / XL atau All Size">
+                    <span class="field-hint">Pisahkan dengan / untuk beberapa opsi ukuran.</span>
                 </div>
                 <div class="field">
                     <label for="edit_stok_total">Stok Total (Unit)</label>
@@ -233,8 +234,9 @@
                     <input id="asal_daerah" name="asal_daerah" type="text" class="input" required placeholder="Contoh: Jawa Tengah">
                 </div>
                 <div class="field">
-                    <label for="ukuran">Ukuran</label>
-                    <input id="ukuran" name="ukuran" type="text" class="input" required value="All Size" placeholder="S / M / L / All Size">
+                    <label for="ukuran">Ukuran Tersedia</label>
+                    <input id="ukuran" name="ukuran" type="text" maxlength="40" class="input" required value="S / M / L / XL" placeholder="S / M / L / XL atau All Size">
+                    <span class="field-hint">Pisahkan dengan / untuk pilihan ukuran saat sewa.</span>
                 </div>
             </div>
 

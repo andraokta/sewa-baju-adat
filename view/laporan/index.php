@@ -101,7 +101,7 @@
                             </td>
                             <td>
                                 <?php echo e($row['nama_baju']); ?>
-                                <div class="cell-sub"><?php echo (int) $row['jumlah_sewa']; ?> unit, <?php echo (int) $row['lama_sewa']; ?> hari</div>
+                                <div class="cell-sub">Ukuran <?php echo e($row['ukuran_dipilih'] ?? 'All Size'); ?> | <?php echo (int) $row['jumlah_sewa']; ?> unit, <?php echo (int) $row['lama_sewa']; ?> hari</div>
                             </td>
                             <td class="tabular">
                                 <?php echo formatRupiah($row['total_biaya_sewa']); ?>

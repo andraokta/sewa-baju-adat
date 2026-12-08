@@ -33,7 +33,7 @@ CREATE TABLE `baju_adat` (
   `nama_baju` VARCHAR(100) NOT NULL,
   `asal_daerah` VARCHAR(60) NOT NULL,
   `kategori` ENUM('Pria','Wanita','Anak','Pasangan') NOT NULL DEFAULT 'Wanita',
-  `ukuran` VARCHAR(15) NOT NULL DEFAULT 'All Size',
+  `ukuran` VARCHAR(40) NOT NULL DEFAULT 'All Size',
   `stok_total` INT(11) NOT NULL DEFAULT 1,
   `stok_tersedia` INT(11) NOT NULL DEFAULT 1,
   `harga_sewa` INT(11) NOT NULL DEFAULT 0,
@@ -58,6 +58,7 @@ CREATE TABLE `transaksi_sewa` (
   `no_identitas` VARCHAR(40) NOT NULL,
   `alamat_penyewa` VARCHAR(255) NULL,
   `metode_pengambilan` ENUM('Ambil di Tempat','Dikirim') NOT NULL DEFAULT 'Ambil di Tempat',
+  `ukuran_dipilih` VARCHAR(30) NOT NULL DEFAULT 'All Size',
   `jumlah_sewa` INT(11) NOT NULL DEFAULT 1,
   `tgl_sewa` DATE NOT NULL,
   `tgl_rencana_kembali` DATE NOT NULL,
@@ -101,43 +102,43 @@ INSERT INTO `users` (`username`, `password_hash`, `nama_lengkap`, `peran`, `no_h
 
 -- Data awal katalog baju adat Nusantara beserta foto katalog
 INSERT INTO `baju_adat` (`kode_baju`, `nama_baju`, `asal_daerah`, `kategori`, `ukuran`, `stok_total`, `stok_tersedia`, `harga_sewa`, `denda_per_hari`, `deskripsi`, `gambar`) VALUES
-('JT-KK-01', 'Kebaya Kutubaru Solo', 'Jawa Tengah', 'Wanita', 'M / L', 6, 5, 175000, 35000, 'Kebaya kutubaru beludru hitam dengan kain jarik batik sogan dan selendang.', 'assets/uploads/baju/kebaya-solo.jpg'),
-('JT-BJ-02', 'Beskap Jawa Tengah Lengkap', 'Jawa Tengah', 'Pria', 'L / XL', 5, 5, 185000, 35000, 'Beskap landung lengkap dengan blangkon Solo, jarik wiru, dan keris aksesoris.', 'assets/uploads/baju/beskap-jawa.jpg'),
+('JT-KK-01', 'Kebaya Kutubaru Solo', 'Jawa Tengah', 'Wanita', 'S / M / L / XL', 6, 5, 175000, 35000, 'Kebaya kutubaru beludru hitam dengan kain jarik batik sogan dan selendang.', 'assets/uploads/baju/kebaya-solo.jpg'),
+('JT-BJ-02', 'Beskap Jawa Tengah Lengkap', 'Jawa Tengah', 'Pria', 'M / L / XL', 5, 5, 185000, 35000, 'Beskap landung lengkap dengan blangkon Solo, jarik wiru, dan keris aksesoris.', 'assets/uploads/baju/beskap-jawa.jpg'),
 ('SS-BB-03', 'Baju Bodo Makassar', 'Sulawesi Selatan', 'Wanita', 'All Size', 5, 4, 160000, 30000, 'Baju bodo sutera merah marun lengkap dengan sarung sutra dan aksesori kepala.', 'assets/uploads/baju/baju-bodo.jpg'),
-('BL-PA-04', 'Payas Agung Bali', 'Bali', 'Pasangan', 'M / L', 3, 3, 350000, 60000, 'Set busana adat Payas Agung pasangan dengan kain songket dan hiasan gelungan.', 'assets/uploads/baju/payas-agung.jpg'),
-('SB-BK-05', 'Bundo Kanduang Minangkabau', 'Sumatera Barat', 'Wanita', 'M / L', 4, 3, 210000, 40000, 'Baju kurung basiba merah keemasan lengkap dengan tingkuluak tanduk dan songket.', 'assets/uploads/baju/bundo-kanduang.jpg'),
-('SU-UB-06', 'Set Ulos & Busana Batak Toba', 'Sumatera Utara', 'Pasangan', 'L', 4, 4, 290000, 50000, 'Busana adat Batak Toba pasangan dilengkapi kain ulos ragidup dan sortali.', 'assets/uploads/baju/ulos-batak.jpg'),
-('DK-KE-07', 'Kebaya Encim & Pangsi Betawi', 'DKI Jakarta', 'Pasangan', 'M / L', 6, 6, 220000, 40000, 'Kebaya encim bordir bunga dengan kain tumpal serta pangsi dan peci Betawi.', 'assets/uploads/baju/betawi-encim.jpg'),
-('RI-KM-08', 'Baju Kurung Teluk Belanga Anak', 'Riau', 'Anak', 'S / M', 8, 8, 110000, 20000, 'Set baju kurung Melayu anak bahan satin lembut dengan kain samping songket.', 'assets/uploads/baju/kurung-riau.jpg');
+('BL-PA-04', 'Payas Agung Bali', 'Bali', 'Pasangan', 'S / M / L', 3, 3, 350000, 60000, 'Set busana adat Payas Agung pasangan dengan kain songket dan hiasan gelungan.', 'assets/uploads/baju/payas-agung.jpg'),
+('SB-BK-05', 'Bundo Kanduang Minangkabau', 'Sumatera Barat', 'Wanita', 'S / M / L', 4, 3, 210000, 40000, 'Baju kurung basiba merah keemasan lengkap dengan tingkuluak tanduk dan songket.', 'assets/uploads/baju/bundo-kanduang.jpg'),
+('SU-UB-06', 'Set Ulos & Busana Batak Toba', 'Sumatera Utara', 'Pasangan', 'M / L / XL', 4, 4, 290000, 50000, 'Busana adat Batak Toba pasangan dilengkapi kain ulos ragidup dan sortali.', 'assets/uploads/baju/ulos-batak.jpg'),
+('DK-KE-07', 'Kebaya Encim & Pangsi Betawi', 'DKI Jakarta', 'Pasangan', 'S / M / L / XL', 6, 6, 220000, 40000, 'Kebaya encim bordir bunga dengan kain tumpal serta pangsi dan peci Betawi.', 'assets/uploads/baju/betawi-encim.jpg'),
+('RI-KM-08', 'Baju Kurung Teluk Belanga Anak', 'Riau', 'Anak', 'S / M / L', 8, 8, 110000, 20000, 'Set baju kurung Melayu anak bahan satin lembut dengan kain samping songket.', 'assets/uploads/baju/kurung-riau.jpg');
 
 -- Data awal transaksi sewa (mencakup DP, Lunas, Ambil di Tempat, Dikirim, & tracking pengiriman)
 INSERT INTO `transaksi_sewa` (
   `kode_transaksi`, `baju_id`, `customer_id`, `nama_penyewa`, `no_hp`, `no_identitas`, `alamat_penyewa`, `metode_pengambilan`,
-  `jumlah_sewa`, `tgl_sewa`, `tgl_rencana_kembali`, `tgl_kembali_aktual`,
+  `ukuran_dipilih`, `jumlah_sewa`, `tgl_sewa`, `tgl_rencana_kembali`, `tgl_kembali_aktual`,
   `lama_sewa`, `harga_satuan`, `denda_satuan`, `ongkir`, `total_biaya_sewa`,
   `hari_terlambat`, `total_denda`, `nominal_dp`, `sisa_bayar`, `total_bayar`, `status_pembayaran`, `status_pengiriman`, `no_resi`, `status`, `catatan`, `created_by`
 ) VALUES
 (
   'SW-20261201-001', 2, NULL, 'Raka Pratama', '081288901122', '3674011203990004', 'Pamulang, Tangerang Selatan', 'Ambil di Tempat',
-  1, '2026-12-01', '2026-12-03', '2026-12-03',
+  'L', 1, '2026-12-01', '2026-12-03', '2026-12-03',
   2, 185000, 35000, 0, 370000,
   0, 0, 370000, 0, 370000, 'Lunas', 'Sudah Diterima', NULL, 'Dikembalikan', 'Untuk acara wisuda, kembali lengkap dan bersih.', 1
 ),
 (
   'SW-20261204-002', 1, 2, 'Nadia Kusuma', '081377654321', '3674025506010002', 'Ciputat, Tangerang Selatan', 'Dikirim',
-  1, '2026-12-04', '2026-12-06', NULL,
+  'M', 1, '2026-12-04', '2026-12-06', NULL,
   2, 175000, 35000, 25000, 350000,
   0, 0, 187500, 187500, 375000, 'DP Dibayar', 'Sudah Diterima', 'KRR-20261204-002', 'Disewa', 'Acara lamaran keluarga, dikirim via kurir studio.', 1
 ),
 (
   'SW-20261206-003', 3, NULL, 'Dewi Kartika', '085699123456', '3174094408000007', 'Serpong, Tangerang Selatan', 'Ambil di Tempat',
-  1, '2026-12-06', '2026-12-09', NULL,
+  'All Size', 1, '2026-12-06', '2026-12-09', NULL,
   3, 160000, 30000, 0, 480000,
   0, 0, 240000, 240000, 480000, 'DP Dibayar', 'Siap Diambil', NULL, 'Disewa', 'Pentas budaya kampus.', 1
 ),
 (
   'SW-20261207-004', 5, 2, 'Nadia Kusuma', '081377654321', '3674025506010002', 'Ciputat, Tangerang Selatan', 'Dikirim',
-  1, '2026-12-10', '2026-12-12', NULL,
+  'M', 1, '2026-12-10', '2026-12-12', NULL,
   2, 210000, 40000, 25000, 420000,
   0, 0, 222500, 222500, 445000, 'DP Dibayar', 'Menunggu', NULL, 'Menunggu Konfirmasi', 'Pemesanan online untuk acara resepsi.', 2
 );

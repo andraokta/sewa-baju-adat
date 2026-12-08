@@ -77,6 +77,7 @@
                             </td>
                             <td>
                                 <div class="cell-title"><?php echo e($trx['nama_baju']); ?> (<?php echo (int) $trx['jumlah_sewa']; ?> unit)</div>
+                                <div class="cell-sub">Ukuran: <strong><?php echo e($trx['ukuran_dipilih'] ?? ($trx['ukuran'] ?? 'All Size')); ?></strong></div>
                                 <div class="cell-sub tabular">
                                     <?php echo e(formatTanggalIndo($trx['tgl_sewa'])); ?> s.d. <?php echo e(formatTanggalIndo($trx['tgl_rencana_kembali'])); ?> (<?php echo (int) $trx['lama_sewa']; ?> hari)
                                 </div>
@@ -209,21 +210,31 @@
             <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
             <input type="hidden" name="aksi" value="buat_sewa">
 
-            <div class="field">
-                <label for="baju_id">Pilih Baju Adat</label>
-                <select id="baju_id" name="baju_id" class="select" required>
-                    <option value="">Pilih koleksi yang tersedia...</option>
-                    <?php foreach ($bajuTersedia as $baju): ?>
-                        <option
-                            value="<?php echo (int) $baju['id']; ?>"
-                            data-harga="<?php echo (int) $baju['harga_sewa']; ?>"
-                            data-stok="<?php echo (int) $baju['stok_tersedia']; ?>"
-                        >
-                            <?php echo e($baju['kode_baju']); ?> | <?php echo e($baju['nama_baju']); ?> (<?php echo e($baju['asal_daerah']); ?>, stok <?php echo (int) $baju['stok_tersedia']; ?>)
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <span id="est-stok-hint" class="field-hint">Pilih baju adat untuk melihat stok dan tarif.</span>
+            <div class="form-row-2">
+                <div class="field">
+                    <label for="baju_id">Pilih Baju Adat</label>
+                    <select id="baju_id" name="baju_id" class="select" required>
+                        <option value="">Pilih koleksi yang tersedia...</option>
+                        <?php foreach ($bajuTersedia as $baju): ?>
+                            <option
+                                value="<?php echo (int) $baju['id']; ?>"
+                                data-harga="<?php echo (int) $baju['harga_sewa']; ?>"
+                                data-stok="<?php echo (int) $baju['stok_tersedia']; ?>"
+                                data-ukuran="<?php echo e($baju['ukuran']); ?>"
+                            >
+                                <?php echo e($baju['kode_baju']); ?> | <?php echo e($baju['nama_baju']); ?> (<?php echo e($baju['asal_daerah']); ?>, stok <?php echo (int) $baju['stok_tersedia']; ?>)
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <span id="est-stok-hint" class="field-hint">Pilih baju adat untuk melihat stok dan tarif.</span>
+                </div>
+                <div class="field">
+                    <label for="ukuran_dipilih">Pilih Ukuran Busana</label>
+                    <select id="ukuran_dipilih" name="ukuran_dipilih" class="select" required>
+                        <option value="">Pilih baju terlebih dahulu...</option>
+                    </select>
+                    <span id="adm-ukuran-hint" class="field-hint">Daftar ukuran menyesuaikan baju yang dipilih.</span>
+                </div>
             </div>
 
             <div class="form-row-2">

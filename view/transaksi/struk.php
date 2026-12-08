@@ -82,7 +82,7 @@
                     <tr>
                         <td>
                             <div class="cell-title"><?php echo e($trx['nama_baju']); ?></div>
-                            <div class="cell-sub"><?php echo e($trx['kode_baju']); ?> | <?php echo e($trx['asal_daerah']); ?> | <?php echo e($trx['kategori']); ?> (<?php echo e($trx['ukuran']); ?>)</div>
+                            <div class="cell-sub"><?php echo e($trx['kode_baju']); ?> | <?php echo e($trx['asal_daerah']); ?> | <?php echo e($trx['kategori']); ?> | Ukuran: <strong><?php echo e($trx['ukuran_dipilih'] ?? $trx['ukuran']); ?></strong></div>
                         </td>
                         <td class="tabular"><?php echo (int) $trx['jumlah_sewa']; ?> unit</td>
                         <td class="tabular"><?php echo formatRupiah($trx['harga_satuan']); ?></td>

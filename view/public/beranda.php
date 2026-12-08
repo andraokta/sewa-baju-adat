@@ -115,6 +115,7 @@
                                     data-kode="<?php echo e($baju['kode_baju']); ?>"
                                     data-nama="<?php echo e($baju['nama_baju']); ?>"
                                     data-daerah="<?php echo e($baju['asal_daerah']); ?>"
+                                    data-ukuran="<?php echo e($baju['ukuran']); ?>"
                                     data-harga="<?php echo (int) $baju['harga_sewa']; ?>"
                                     data-denda="<?php echo (int) $baju['denda_per_hari']; ?>"
                                     data-stok="<?php echo $stok; ?>"
@@ -165,6 +166,7 @@
                     value="<?php echo (int) ($bajuDipilih['id'] ?? 0); ?>"
                     data-harga="<?php echo (int) ($bajuDipilih['harga_sewa'] ?? 0); ?>"
                     data-stok="<?php echo (int) ($bajuDipilih['stok_tersedia'] ?? 1); ?>"
+                    data-ukuran="<?php echo e($bajuDipilih['ukuran'] ?? 'All Size'); ?>"
                 >
 
                 <div class="form-row-2">
@@ -184,15 +186,24 @@
                         <input id="ord-ktp" name="no_identitas" type="text" class="input" required value="<?php echo e($_SESSION['user']['no_identitas'] ?? ''); ?>">
                     </div>
                     <div class="field">
+                        <label for="ord-ukuran">Pilih Ukuran Busana</label>
+                        <select id="ord-ukuran" name="ukuran_dipilih" class="select" required>
+                            <?php foreach (parseDaftarUkuran($bajuDipilih['ukuran'] ?? 'All Size') as $uk): ?>
+                                <option value="<?php echo e($uk); ?>"><?php echo e($uk); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <span id="ord-ukuran-hint" class="field-hint">Tersedia ukuran: <?php echo e($bajuDipilih['ukuran'] ?? 'All Size'); ?>.</span>
+                    </div>
+                </div>
+
+                <div class="form-row-3">
+                    <div class="field">
                         <label for="ord-jumlah">Jumlah Unit</label>
                         <input id="ord-jumlah" name="jumlah_sewa" type="number" min="1" max="<?php echo (int) ($bajuDipilih['stok_tersedia'] ?? 1); ?>" value="1" class="input tabular" required>
                         <span id="ord-stok-hint" class="field-hint">Tersedia <?php echo (int) ($bajuDipilih['stok_tersedia'] ?? 0); ?> unit.</span>
                     </div>
-                </div>
-
-                <div class="form-row-2">
                     <div class="field">
-                        <label for="ord-tgl-sewa">Tanggal Ambil / Mulai Sewa</label>
+                        <label for="ord-tgl-sewa">Tanggal Mulai Sewa</label>
                         <input id="ord-tgl-sewa" name="tgl_sewa" type="date" class="input tabular" required value="<?php echo date('Y-m-d'); ?>">
                     </div>
                     <div class="field">
@@ -237,7 +248,7 @@
                         <input id="ord-alamat" name="alamat_penyewa" type="text" class="input" value="<?php echo e($_SESSION['user']['alamat'] ?? ''); ?>" placeholder="Wajib diisi lengkap jika memilih Dikirim">
                     </div>
                     <div class="field">
-                        <label for="ord-catatan">Catatan Acara / Ukuran</label>
+                        <label for="ord-catatan">Catatan Acara (Opsional)</label>
                         <input id="ord-catatan" name="catatan" type="text" class="input" placeholder="Misal: Untuk wisuda hari Sabtu">
                     </div>
                 </div>

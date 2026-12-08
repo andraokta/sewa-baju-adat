@@ -7,6 +7,27 @@
     return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
   }
 
+  function populateUkuranSelect(selectEl, ukuranStr, hintEl) {
+    if (!selectEl) return;
+    var raw = String(ukuranStr || '').trim();
+    var list = raw
+      ? raw.split(/[\/,|]+/).map(function (s) { return s.trim(); }).filter(Boolean)
+      : [];
+    if (!list.length) list = ['All Size'];
+
+    selectEl.innerHTML = '';
+    list.forEach(function (uk) {
+      var opt = document.createElement('option');
+      opt.value = uk;
+      opt.textContent = uk;
+      selectEl.appendChild(opt);
+    });
+
+    if (hintEl) {
+      hintEl.textContent = 'Tersedia ukuran: ' + list.join(', ') + '.';
+    }
+  }
+
   // Mobile admin sidebar drawer
   var menuBtn = document.getElementById('menu-toggle');
   var sidebar = document.getElementById('app-sidebar');
@@ -97,6 +118,8 @@
   // Admin rental estimator inside #sewa-modal (with delivery & DP)
   var sewaModal = document.getElementById('sewa-modal');
   var selectBaju = document.getElementById('baju_id');
+  var selectUkuranAdm = document.getElementById('ukuran_dipilih');
+  var admUkuranHint = document.getElementById('adm-ukuran-hint');
   var inputJumlah = document.getElementById('jumlah_sewa');
   var inputTglSewa = document.getElementById('tgl_sewa');
   var inputTglKembali = document.getElementById('tgl_rencana_kembali');
@@ -114,7 +137,21 @@
     var opt = selectBaju.options[selectBaju.selectedIndex];
     var harga = opt ? Number(opt.getAttribute('data-harga') || 0) : 0;
     var stok = opt ? Number(opt.getAttribute('data-stok') || 0) : 0;
+    var ukuranStr = opt ? (opt.getAttribute('data-ukuran') || '') : '';
     var jumlah = Math.max(1, Number(inputJumlah ? inputJumlah.value : 1));
+
+    if (selectUkuranAdm) {
+      if (opt && opt.value) {
+        var prevVal = selectUkuranAdm.value;
+        populateUkuranSelect(selectUkuranAdm, ukuranStr, admUkuranHint);
+        if (prevVal && Array.prototype.some.call(selectUkuranAdm.options, function (o) { return o.value === prevVal; })) {
+          selectUkuranAdm.value = prevVal;
+        }
+      } else {
+        selectUkuranAdm.innerHTML = '<option value="">Pilih baju terlebih dahulu...</option>';
+        if (admUkuranHint) admUkuranHint.textContent = 'Daftar ukuran menyesuaikan baju yang dipilih.';
+      }
+    }
 
     if (inputJumlah && stok > 0) inputJumlah.max = String(stok);
     if (estStokHint) {
@@ -172,6 +209,8 @@
   var ordBajuId = document.getElementById('ord-baju-id');
   var ordBajuNama = document.getElementById('ord-baju-nama');
   var ordBajuDaerah = document.getElementById('ord-baju-daerah');
+  var ordUkuran = document.getElementById('ord-ukuran');
+  var ordUkuranHint = document.getElementById('ord-ukuran-hint');
   var ordJumlah = document.getElementById('ord-jumlah');
   var ordTglSewa = document.getElementById('ord-tgl-sewa');
   var ordTglKembali = document.getElementById('ord-tgl-kembali');
@@ -232,8 +271,10 @@
       ordBajuId.value = btn.getAttribute('data-id') || '';
       ordBajuId.setAttribute('data-harga', btn.getAttribute('data-harga') || '0');
       ordBajuId.setAttribute('data-stok', btn.getAttribute('data-stok') || '1');
+      ordBajuId.setAttribute('data-ukuran', btn.getAttribute('data-ukuran') || 'All Size');
       if (ordBajuNama) ordBajuNama.textContent = btn.getAttribute('data-nama') || '';
       if (ordBajuDaerah) ordBajuDaerah.textContent = btn.getAttribute('data-daerah') || '';
+      populateUkuranSelect(ordUkuran, btn.getAttribute('data-ukuran') || 'All Size', ordUkuranHint);
       if (ordJumlah) ordJumlah.value = '1';
       updateCustomerEstimasi();
       openModalById('customer-order-modal', btn);

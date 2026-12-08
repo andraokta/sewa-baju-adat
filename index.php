@@ -131,7 +131,7 @@ switch ($page) {
             header('Content-Disposition: attachment; filename="laporan-wastra-' . $dari . '-sd-' . $sampai . '.csv"');
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Kode Transaksi', 'Tanggal Sewa', 'Rencana Kembali', 'Nama Penyewa', 'No HP', 'Metode Pengambilan', 'No Resi', 'Baju Adat', 'Jumlah', 'Lama (Hari)', 'Biaya Sewa', 'Ongkir', 'Denda', 'Total Tagihan', 'DP Dibayar', 'Sisa Bayar', 'Status Bayar', 'Status Sewa']);
+            fputcsv($out, ['Kode Transaksi', 'Tanggal Sewa', 'Rencana Kembali', 'Nama Penyewa', 'No HP', 'Metode Pengambilan', 'No Resi', 'Baju Adat', 'Ukuran', 'Jumlah', 'Lama (Hari)', 'Biaya Sewa', 'Ongkir', 'Denda', 'Total Tagihan', 'DP Dibayar', 'Sisa Bayar', 'Status Bayar', 'Status Sewa']);
             foreach ($laporanRows as $r) {
                 fputcsv($out, [
                     $r['kode_transaksi'],
@@ -142,6 +142,7 @@ switch ($page) {
                     $r['metode_pengambilan'] ?? 'Ambil di Tempat',
                     $r['no_resi'] ?? '-',
                     $r['nama_baju'],
+                    $r['ukuran_dipilih'] ?? 'All Size',
                     (int) $r['jumlah_sewa'],
                     (int) $r['lama_sewa'],
                     (int) $r['total_biaya_sewa'],

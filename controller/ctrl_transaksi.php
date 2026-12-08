@@ -29,6 +29,7 @@ if ($aksi === 'pesan_customer') {
     $alamatPenyewa = trim((string) ($_POST['alamat_penyewa'] ?? ($_SESSION['user']['alamat'] ?? '')));
     $metodePengambilan = (($_POST['metode_pengambilan'] ?? 'Ambil di Tempat') === 'Dikirim') ? 'Dikirim' : 'Ambil di Tempat';
     $opsiBayar = (string) ($_POST['opsi_bayar'] ?? 'dp50');
+    $ukuranDipilih = trim((string) ($_POST['ukuran_dipilih'] ?? ''));
     $jumlahSewa = (int) ($_POST['jumlah_sewa'] ?? 1);
     $tglSewa = trim((string) ($_POST['tgl_sewa'] ?? date('Y-m-d')));
     $tglRencanaKembali = trim((string) ($_POST['tgl_rencana_kembali'] ?? ''));
@@ -76,6 +77,7 @@ if ($aksi === 'pesan_customer') {
         'no_identitas' => $noIdentitas,
         'alamat_penyewa' => $alamatPenyewa,
         'metode_pengambilan' => $metodePengambilan,
+        'ukuran_dipilih' => $ukuranDipilih,
         'nominal_dp' => $nominalDp,
         'bukti_dp' => $uploadBukti['path'],
         'jumlah_sewa' => $jumlahSewa,
@@ -148,6 +150,7 @@ if ($aksi === 'buat_sewa') {
     $alamatPenyewa = trim((string) ($_POST['alamat_penyewa'] ?? ''));
     $metodePengambilan = (($_POST['metode_pengambilan'] ?? 'Ambil di Tempat') === 'Dikirim') ? 'Dikirim' : 'Ambil di Tempat';
     $nominalDpInput = isset($_POST['nominal_dp']) && $_POST['nominal_dp'] !== '' ? (int) $_POST['nominal_dp'] : null;
+    $ukuranDipilih = trim((string) ($_POST['ukuran_dipilih'] ?? ''));
     $jumlahSewa = (int) ($_POST['jumlah_sewa'] ?? 1);
     $tglSewa = trim((string) ($_POST['tgl_sewa'] ?? date('Y-m-d')));
     $tglRencanaKembali = trim((string) ($_POST['tgl_rencana_kembali'] ?? ''));
@@ -183,6 +186,7 @@ if ($aksi === 'buat_sewa') {
         'no_identitas' => $noIdentitas,
         'alamat_penyewa' => $alamatPenyewa,
         'metode_pengambilan' => $metodePengambilan,
+        'ukuran_dipilih' => $ukuranDipilih,
         'jumlah_sewa' => $jumlahSewa,
         'tgl_sewa' => $tglSewa,
         'tgl_rencana_kembali' => $tglRencanaKembali,
