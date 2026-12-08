@@ -2,7 +2,7 @@
     <div>
         <div class="page-kicker">Inventaris Busana</div>
         <h1>Katalog Baju Adat</h1>
-        <p class="page-lead">Kelola seluruh koleksi busana adat Nusantara, perbarui stok serta tarif harian, atau tambahkan koleksi baru.</p>
+        <p class="page-lead">Kelola seluruh koleksi busana adat Nusantara beserta foto katalog, stok, dan tarif harian.</p>
     </div>
     <div class="head-actions">
         <?php if ($bajuEdit): ?>
@@ -22,7 +22,7 @@
             <a href="index.php?page=katalog" class="btn btn-secondary btn-sm">Tutup Form Ubah</a>
         </div>
 
-        <form method="post" action="controller/ctrl_baju.php" class="form-stack" data-loading>
+        <form method="post" action="controller/ctrl_baju.php" enctype="multipart/form-data" class="form-stack" data-loading>
             <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
             <input type="hidden" name="aksi" value="ubah">
             <input type="hidden" name="id" value="<?php echo (int) $bajuEdit['id']; ?>">
@@ -61,14 +61,21 @@
                 </div>
             </div>
 
-            <div class="form-row-2">
+            <div class="form-row-3">
                 <div class="field">
                     <label for="edit_harga_sewa">Tarif Sewa / Hari (Rp)</label>
                     <input id="edit_harga_sewa" name="harga_sewa" type="number" min="1000" step="1000" class="input tabular" required value="<?php echo (int) $bajuEdit['harga_sewa']; ?>">
                 </div>
                 <div class="field">
-                    <label for="edit_denda_per_hari">Denda Keterlambatan / Hari (Rp)</label>
+                    <label for="edit_denda_per_hari">Denda / Hari (Rp)</label>
                     <input id="edit_denda_per_hari" name="denda_per_hari" type="number" min="0" step="1000" class="input tabular" required value="<?php echo (int) $bajuEdit['denda_per_hari']; ?>">
+                </div>
+                <div class="field">
+                    <label for="edit_gambar">Ganti Foto Baju (JPG/PNG/WEBP, maks 2MB)</label>
+                    <input id="edit_gambar" name="gambar" type="file" accept="image/jpeg,image/png,image/webp" class="input">
+                    <?php if (!empty($bajuEdit['gambar'])): ?>
+                        <span class="field-hint">Foto saat ini tersimpan. Biarkan kosong jika tidak diganti.</span>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -127,7 +134,7 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Kode &amp; Nama Busana</th>
+                        <th>Foto &amp; Nama Busana</th>
                         <th>Kategori &amp; Ukuran</th>
                         <th>Stok</th>
                         <th>Tarif &amp; Denda</th>
@@ -136,11 +143,28 @@
                 </thead>
                 <tbody>
                     <?php foreach ($daftarBaju as $baju): ?>
+                        <?php $thumbPath = !empty($baju['gambar']) && file_exists(__DIR__ . '/../../' . $baju['gambar']) ? $baju['gambar'] : null; ?>
                         <tr>
                             <td>
-                                <span class="code-chip"><?php echo e($baju['kode_baju']); ?></span>
-                                <div class="cell-title"><?php echo e($baju['nama_baju']); ?></div>
-                                <div class="cell-sub"><?php echo e($baju['asal_daerah']); ?></div>
+                                <div class="media-cell">
+                                    <?php if ($thumbPath): ?>
+                                        <img
+                                            src="<?php echo e($thumbPath); ?>"
+                                            alt="Foto <?php echo e($baju['nama_baju']); ?>"
+                                            width="64"
+                                            height="48"
+                                            class="table-thumb"
+                                            loading="lazy"
+                                        >
+                                    <?php else: ?>
+                                        <div class="table-thumb-empty" aria-hidden="true">Foto</div>
+                                    <?php endif; ?>
+                                    <div>
+                                        <span class="code-chip"><?php echo e($baju['kode_baju']); ?></span>
+                                        <div class="cell-title"><?php echo e($baju['nama_baju']); ?></div>
+                                        <div class="cell-sub"><?php echo e($baju['asal_daerah']); ?></div>
+                                    </div>
+                                </div>
                             </td>
                             <td>
                                 <div class="cell-title"><?php echo e($baju['kategori']); ?></div>
@@ -188,7 +212,7 @@
             <button type="button" class="btn btn-secondary btn-sm" data-close-modal="katalog-modal" aria-label="Tutup formulir tambah baju">Tutup</button>
         </div>
 
-        <form method="post" action="controller/ctrl_baju.php" class="form-stack" data-loading>
+        <form method="post" action="controller/ctrl_baju.php" enctype="multipart/form-data" class="form-stack" data-loading>
             <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
             <input type="hidden" name="aksi" value="tambah">
 
@@ -215,7 +239,7 @@
             </div>
 
             <div class="field">
-                <span style="font-size: 0.86rem; font-weight: 600;">Kategori Busana</span>
+                <span class="field-label">Kategori Busana</span>
                 <div class="radio-group" role="radiogroup" aria-label="Kategori busana">
                     <?php foreach (['Wanita', 'Pria', 'Pasangan', 'Anak'] as $kat): ?>
                         <label class="radio-option">
@@ -239,6 +263,11 @@
                     <label for="denda_per_hari">Denda / Hari (Rp)</label>
                     <input id="denda_per_hari" name="denda_per_hari" type="number" min="0" step="1000" class="input tabular" required value="30000">
                 </div>
+            </div>
+
+            <div class="field">
+                <label for="gambar_baru">Foto Baju Adat (JPG/PNG/WEBP, maks 2MB)</label>
+                <input id="gambar_baru" name="gambar" type="file" accept="image/jpeg,image/png,image/webp" class="input">
             </div>
 
             <div class="field">

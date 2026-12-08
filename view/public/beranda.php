@@ -2,7 +2,7 @@
     <div>
         <div class="page-kicker">Koleksi Studio Wastra</div>
         <h1>Katalog Baju Adat Nusantara</h1>
-        <p class="page-lead">Pilih busana adat sesuai daerah dan acara Anda. Tarif dihitung per hari dengan ketersediaan stok yang diperbarui langsung dari studio.</p>
+        <p class="page-lead">Pilih busana adat sesuai daerah dan acara Anda. Mendukung pembayaran DP 50% atau lunas, serta pilihan diambil di studio atau dikirim via kurir.</p>
     </div>
     <div class="head-actions">
         <?php if (isCustomer()): ?>
@@ -50,61 +50,83 @@
         </div>
     <?php else: ?>
         <div class="catalog-grid">
-            <?php foreach ($daftarBaju as $baju): ?>
-                <?php $stok = (int) $baju['stok_tersedia']; ?>
+            <?php foreach ($daftarBaju as $idx => $baju): ?>
+                <?php
+                $stok = (int) $baju['stok_tersedia'];
+                $gambarPath = !empty($baju['gambar']) && file_exists(__DIR__ . '/../../' . $baju['gambar']) ? $baju['gambar'] : null;
+                ?>
                 <article class="catalog-card">
-                    <div class="catalog-card-top">
-                        <div>
-                            <div class="catalog-region"><?php echo e($baju['asal_daerah']); ?></div>
-                            <h2><?php echo e($baju['nama_baju']); ?></h2>
-                        </div>
-                        <span class="code-chip"><?php echo e($baju['kode_baju']); ?></span>
-                    </div>
-
-                    <div class="catalog-meta-row">
-                        <span class="catalog-tag"><?php echo e($baju['kategori']); ?></span>
-                        <span class="catalog-tag">Ukuran: <?php echo e($baju['ukuran']); ?></span>
-                        <?php if ($stok === 0): ?>
-                            <span class="badge badge-err">Stok Habis</span>
-                        <?php elseif ($stok <= 2): ?>
-                            <span class="badge badge-warn">Tersisa <?php echo $stok; ?> unit</span>
-                        <?php else: ?>
-                            <span class="badge badge-ok">Tersedia <?php echo $stok; ?> unit</span>
-                        <?php endif; ?>
-                    </div>
-
-                    <p class="catalog-desc">
-                        <?php echo e($baju['deskripsi'] ?: 'Busana adat lengkap siap sewa dari koleksi studio Wastra.'); ?>
-                    </p>
-
-                    <div class="catalog-price-bar">
-                        <div>
-                            <div class="catalog-price tabular"><?php echo formatRupiah($baju['harga_sewa']); ?> <span>/ hari</span></div>
-                            <div class="cell-sub tabular">Denda telat: <?php echo formatRupiah($baju['denda_per_hari']); ?> / hari</div>
-                        </div>
-
-                        <?php if ($stok <= 0): ?>
-                            <button type="button" class="btn btn-secondary" disabled>Stok Habis</button>
-                        <?php elseif (isCustomer()): ?>
-                            <button
-                                type="button"
-                                class="btn btn-primary"
-                                data-open-customer-order
-                                data-id="<?php echo (int) $baju['id']; ?>"
-                                data-kode="<?php echo e($baju['kode_baju']); ?>"
-                                data-nama="<?php echo e($baju['nama_baju']); ?>"
-                                data-daerah="<?php echo e($baju['asal_daerah']); ?>"
-                                data-harga="<?php echo (int) $baju['harga_sewa']; ?>"
-                                data-denda="<?php echo (int) $baju['denda_per_hari']; ?>"
-                                data-stok="<?php echo $stok; ?>"
+                    <div class="catalog-media">
+                        <?php if ($gambarPath): ?>
+                            <img
+                                src="<?php echo e($gambarPath); ?>"
+                                alt="Foto busana adat <?php echo e($baju['nama_baju']); ?> dari <?php echo e($baju['asal_daerah']); ?>"
+                                width="800"
+                                height="600"
+                                class="catalog-img"
+                                <?php echo $idx < 3 ? 'fetchpriority="high"' : 'loading="lazy"'; ?>
                             >
-                                Pesan Baju Ini
-                            </button>
-                        <?php elseif (isAdmin()): ?>
-                            <a href="index.php?page=katalog&amp;edit=<?php echo (int) $baju['id']; ?>" class="btn btn-secondary">Kelola</a>
                         <?php else: ?>
-                            <a href="index.php?page=login&amp;pesan=<?php echo (int) $baju['id']; ?>" class="btn btn-primary">Pesan Baju Ini</a>
+                            <div class="catalog-img-fallback" aria-hidden="true">
+                                <span><?php echo e($baju['asal_daerah']); ?></span>
+                            </div>
                         <?php endif; ?>
+                    </div>
+
+                    <div class="catalog-body">
+                        <div class="catalog-card-top">
+                            <div>
+                                <div class="catalog-region"><?php echo e($baju['asal_daerah']); ?></div>
+                                <h2><?php echo e($baju['nama_baju']); ?></h2>
+                            </div>
+                            <span class="code-chip"><?php echo e($baju['kode_baju']); ?></span>
+                        </div>
+
+                        <div class="catalog-meta-row">
+                            <span class="catalog-tag"><?php echo e($baju['kategori']); ?></span>
+                            <span class="catalog-tag">Ukuran: <?php echo e($baju['ukuran']); ?></span>
+                            <?php if ($stok === 0): ?>
+                                <span class="badge badge-err">Stok Habis</span>
+                            <?php elseif ($stok <= 2): ?>
+                                <span class="badge badge-warn">Tersisa <?php echo $stok; ?> unit</span>
+                            <?php else: ?>
+                                <span class="badge badge-ok">Tersedia <?php echo $stok; ?> unit</span>
+                            <?php endif; ?>
+                        </div>
+
+                        <p class="catalog-desc">
+                            <?php echo e($baju['deskripsi'] ?: 'Busana adat lengkap siap sewa dari koleksi studio Wastra.'); ?>
+                        </p>
+
+                        <div class="catalog-price-bar">
+                            <div>
+                                <div class="catalog-price tabular"><?php echo formatRupiah($baju['harga_sewa']); ?> <span>/ hari</span></div>
+                                <div class="cell-sub tabular">Denda telat: <?php echo formatRupiah($baju['denda_per_hari']); ?> / hari</div>
+                            </div>
+
+                            <?php if ($stok <= 0): ?>
+                                <button type="button" class="btn btn-secondary" disabled>Stok Habis</button>
+                            <?php elseif (isCustomer()): ?>
+                                <button
+                                    type="button"
+                                    class="btn btn-primary"
+                                    data-open-customer-order
+                                    data-id="<?php echo (int) $baju['id']; ?>"
+                                    data-kode="<?php echo e($baju['kode_baju']); ?>"
+                                    data-nama="<?php echo e($baju['nama_baju']); ?>"
+                                    data-daerah="<?php echo e($baju['asal_daerah']); ?>"
+                                    data-harga="<?php echo (int) $baju['harga_sewa']; ?>"
+                                    data-denda="<?php echo (int) $baju['denda_per_hari']; ?>"
+                                    data-stok="<?php echo $stok; ?>"
+                                >
+                                    Pesan Baju Ini
+                                </button>
+                            <?php elseif (isAdmin()): ?>
+                                <a href="index.php?page=katalog&amp;edit=<?php echo (int) $baju['id']; ?>" class="btn btn-secondary">Kelola</a>
+                            <?php else: ?>
+                                <a href="index.php?page=login&amp;pesan=<?php echo (int) $baju['id']; ?>" class="btn btn-primary">Pesan Baju Ini</a>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </article>
             <?php endforeach; ?>
@@ -158,8 +180,9 @@
                         <input id="ord-ktp" name="no_identitas" type="text" class="input" required value="<?php echo e($_SESSION['user']['no_identitas'] ?? ''); ?>">
                     </div>
                     <div class="field">
-                        <label for="ord-alamat">Alamat</label>
-                        <input id="ord-alamat" name="alamat_penyewa" type="text" class="input" value="<?php echo e($_SESSION['user']['alamat'] ?? ''); ?>">
+                        <label for="ord-jumlah">Jumlah Unit</label>
+                        <input id="ord-jumlah" name="jumlah_sewa" type="number" min="1" max="<?php echo (int) ($bajuDipilih['stok_tersedia'] ?? 1); ?>" value="1" class="input tabular" required>
+                        <span id="ord-stok-hint" class="field-hint">Tersedia <?php echo (int) ($bajuDipilih['stok_tersedia'] ?? 0); ?> unit.</span>
                     </div>
                 </div>
 
@@ -176,9 +199,38 @@
 
                 <div class="form-row-2">
                     <div class="field">
-                        <label for="ord-jumlah">Jumlah Unit</label>
-                        <input id="ord-jumlah" name="jumlah_sewa" type="number" min="1" max="<?php echo (int) ($bajuDipilih['stok_tersedia'] ?? 1); ?>" value="1" class="input tabular" required>
-                        <span id="ord-stok-hint" class="field-hint">Tersedia <?php echo (int) ($bajuDipilih['stok_tersedia'] ?? 0); ?> unit.</span>
+                        <span class="field-label">Metode Pengambilan</span>
+                        <div class="radio-group" role="radiogroup" aria-label="Metode pengambilan busana">
+                            <label class="radio-option">
+                                <input type="radio" name="metode_pengambilan" value="Ambil di Tempat" checked>
+                                <span>Ambil di Tempat (Gratis)</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="metode_pengambilan" value="Dikirim">
+                                <span>Dikirim (+ Rp 25.000)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <span class="field-label">Pilihan Pembayaran Awal</span>
+                        <div class="radio-group" role="radiogroup" aria-label="Pilihan pembayaran awal">
+                            <label class="radio-option">
+                                <input type="radio" name="opsi_bayar" value="dp50" checked>
+                                <span>DP 50%</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="opsi_bayar" value="lunas">
+                                <span>Bayar Lunas 100%</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="field">
+                        <label for="ord-alamat" id="ord-alamat-label">Alamat Penyewa / Pengiriman</label>
+                        <input id="ord-alamat" name="alamat_penyewa" type="text" class="input" value="<?php echo e($_SESSION['user']['alamat'] ?? ''); ?>" placeholder="Wajib diisi lengkap jika memilih Dikirim">
                     </div>
                     <div class="field">
                         <label for="ord-catatan">Catatan Acara / Ukuran</label>
@@ -188,16 +240,24 @@
 
                 <div class="estimate-box" aria-live="polite">
                     <div class="estimate-row">
-                        <span>Durasi &amp; Jumlah</span>
-                        <span id="ord-est-durasi" class="tabular">2 hari x 1 unit</span>
+                        <span>Durasi &amp; Biaya Sewa</span>
+                        <span id="ord-est-sewa" class="tabular">Rp 0</span>
                     </div>
                     <div class="estimate-row">
-                        <span>Tarif Sewa</span>
-                        <span id="ord-est-tarif" class="tabular"><?php echo formatRupiah($bajuDipilih['harga_sewa'] ?? 0); ?> / hari</span>
+                        <span>Biaya Pengiriman</span>
+                        <span id="ord-est-ongkir" class="tabular">Rp 0 (Ambil di Tempat)</span>
+                    </div>
+                    <div class="estimate-row">
+                        <span>Total Tagihan</span>
+                        <span id="ord-est-total" class="tabular">Rp 0</span>
                     </div>
                     <div class="estimate-row estimate-total">
-                        <span>Total Estimasi Biaya</span>
-                        <span id="ord-est-total" class="tabular"><?php echo formatRupiah(((int) ($bajuDipilih['harga_sewa'] ?? 0)) * 2); ?></span>
+                        <span id="ord-est-dp-label">Nominal DP (50%)</span>
+                        <span id="ord-est-dp" class="tabular">Rp 0</span>
+                    </div>
+                    <div class="estimate-row">
+                        <span>Sisa Bayar (Pelunasan)</span>
+                        <span id="ord-est-sisa" class="tabular">Rp 0</span>
                     </div>
                 </div>
 

@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  var ONGKIR_KIRIM = 25000;
+
   function formatRupiah(angka) {
     return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
   }
@@ -92,14 +94,19 @@
     });
   });
 
-  // Admin rental estimator inside #sewa-modal
+  // Admin rental estimator inside #sewa-modal (with delivery & DP)
+  var sewaModal = document.getElementById('sewa-modal');
   var selectBaju = document.getElementById('baju_id');
   var inputJumlah = document.getElementById('jumlah_sewa');
   var inputTglSewa = document.getElementById('tgl_sewa');
   var inputTglKembali = document.getElementById('tgl_rencana_kembali');
+  var inputNominalDp = document.getElementById('nominal_dp');
+  var admAlamat = document.getElementById('alamat_penyewa');
+  var admAlamatLabel = document.getElementById('adm-alamat-label');
   var estDurasi = document.getElementById('est-durasi');
-  var estTarif = document.getElementById('est-tarif');
+  var estOngkir = document.getElementById('est-ongkir');
   var estTotal = document.getElementById('est-total');
+  var estDpSisa = document.getElementById('est-dp-sisa');
   var estStokHint = document.getElementById('est-stok-hint');
 
   function updateEstimasiSewa() {
@@ -112,7 +119,7 @@
     if (inputJumlah && stok > 0) inputJumlah.max = String(stok);
     if (estStokHint) {
       estStokHint.textContent = stok > 0
-        ? 'Tersedia ' + stok + ' unit untuk baju ini.'
+        ? 'Tersedia ' + stok + ' unit (' + formatRupiah(harga) + '/hari).'
         : 'Pilih baju adat untuk melihat stok dan tarif.';
     }
 
@@ -124,33 +131,62 @@
       hari = diff > 0 ? diff : 1;
     }
 
-    if (estDurasi) estDurasi.textContent = hari + ' hari x ' + jumlah + ' unit';
-    if (estTarif) estTarif.textContent = formatRupiah(harga) + ' / hari';
-    estTotal.textContent = formatRupiah(harga * hari * jumlah);
+    var metodeChecked = sewaModal ? sewaModal.querySelector('input[name="metode_pengambilan"]:checked') : null;
+    var isDikirim = metodeChecked && metodeChecked.value === 'Dikirim';
+    var ongkir = isDikirim ? ONGKIR_KIRIM : 0;
+
+    if (admAlamat) {
+      admAlamat.required = Boolean(isDikirim);
+    }
+    if (admAlamatLabel) {
+      admAlamatLabel.textContent = isDikirim ? 'Alamat Pengiriman (Wajib)' : 'Alamat Penyewa (Opsional)';
+    }
+
+    var biayaSewa = harga * hari * jumlah;
+    var totalTagihan = biayaSewa + ongkir;
+    var dpVal = (inputNominalDp && inputNominalDp.value !== '')
+      ? Math.min(totalTagihan, Math.max(0, Number(inputNominalDp.value)))
+      : Math.round(totalTagihan * 0.5);
+    var sisa = Math.max(0, totalTagihan - dpVal);
+
+    if (estDurasi) estDurasi.textContent = hari + ' hari x ' + jumlah + ' unit (' + formatRupiah(biayaSewa) + ')';
+    if (estOngkir) estOngkir.textContent = isDikirim ? formatRupiah(ongkir) + ' (Dikirim)' : 'Rp 0 (Ambil di Tempat)';
+    estTotal.textContent = formatRupiah(totalTagihan);
+    if (estDpSisa) estDpSisa.textContent = 'DP ' + formatRupiah(dpVal) + ' | Sisa ' + formatRupiah(sisa);
   }
 
-  if (selectBaju) {
+  if (selectBaju && sewaModal) {
     selectBaju.addEventListener('change', updateEstimasiSewa);
     if (inputJumlah) inputJumlah.addEventListener('input', updateEstimasiSewa);
     if (inputTglSewa) inputTglSewa.addEventListener('change', updateEstimasiSewa);
     if (inputTglKembali) inputTglKembali.addEventListener('change', updateEstimasiSewa);
+    if (inputNominalDp) inputNominalDp.addEventListener('input', updateEstimasiSewa);
+    sewaModal.querySelectorAll('input[name="metode_pengambilan"]').forEach(function (r) {
+      r.addEventListener('change', updateEstimasiSewa);
+    });
     updateEstimasiSewa();
   }
 
-  // Customer order modal & live estimator on Beranda
+  // Customer order modal & live estimator on Beranda (with delivery & DP 50% / Lunas)
+  var ordModal = document.getElementById('customer-order-modal');
   var ordBajuId = document.getElementById('ord-baju-id');
   var ordBajuNama = document.getElementById('ord-baju-nama');
   var ordBajuDaerah = document.getElementById('ord-baju-daerah');
   var ordJumlah = document.getElementById('ord-jumlah');
   var ordTglSewa = document.getElementById('ord-tgl-sewa');
   var ordTglKembali = document.getElementById('ord-tgl-kembali');
+  var ordAlamat = document.getElementById('ord-alamat');
+  var ordAlamatLabel = document.getElementById('ord-alamat-label');
   var ordStokHint = document.getElementById('ord-stok-hint');
-  var ordEstDurasi = document.getElementById('ord-est-durasi');
-  var ordEstTarif = document.getElementById('ord-est-tarif');
+  var ordEstSewa = document.getElementById('ord-est-sewa');
+  var ordEstOngkir = document.getElementById('ord-est-ongkir');
   var ordEstTotal = document.getElementById('ord-est-total');
+  var ordEstDpLabel = document.getElementById('ord-est-dp-label');
+  var ordEstDp = document.getElementById('ord-est-dp');
+  var ordEstSisa = document.getElementById('ord-est-sisa');
 
   function updateCustomerEstimasi() {
-    if (!ordBajuId || !ordEstTotal) return;
+    if (!ordBajuId || !ordEstTotal || !ordModal) return;
     var harga = Number(ordBajuId.getAttribute('data-harga') || 0);
     var stok = Number(ordBajuId.getAttribute('data-stok') || 1);
     var jumlah = Math.max(1, Number(ordJumlah ? ordJumlah.value : 1));
@@ -165,9 +201,29 @@
       hari = diff > 0 ? diff : 1;
     }
 
-    if (ordEstDurasi) ordEstDurasi.textContent = hari + ' hari x ' + jumlah + ' unit';
-    if (ordEstTarif) ordEstTarif.textContent = formatRupiah(harga) + ' / hari';
-    ordEstTotal.textContent = formatRupiah(harga * hari * jumlah);
+    var metodeEl = ordModal.querySelector('input[name="metode_pengambilan"]:checked');
+    var isDikirim = metodeEl && metodeEl.value === 'Dikirim';
+    var ongkir = isDikirim ? ONGKIR_KIRIM : 0;
+
+    if (ordAlamat) ordAlamat.required = Boolean(isDikirim);
+    if (ordAlamatLabel) {
+      ordAlamatLabel.textContent = isDikirim ? 'Alamat Pengiriman (Wajib Diisi)' : 'Alamat Penyewa (Opsional)';
+    }
+
+    var bayarEl = ordModal.querySelector('input[name="opsi_bayar"]:checked');
+    var isLunas = bayarEl && bayarEl.value === 'lunas';
+
+    var biayaSewa = harga * hari * jumlah;
+    var totalTagihan = biayaSewa + ongkir;
+    var dp = isLunas ? totalTagihan : Math.round(totalTagihan * 0.5);
+    var sisa = Math.max(0, totalTagihan - dp);
+
+    if (ordEstSewa) ordEstSewa.textContent = hari + ' hari x ' + jumlah + ' unit (' + formatRupiah(biayaSewa) + ')';
+    if (ordEstOngkir) ordEstOngkir.textContent = isDikirim ? formatRupiah(ongkir) + ' (Dikirim)' : 'Rp 0 (Ambil di Tempat)';
+    ordEstTotal.textContent = formatRupiah(totalTagihan);
+    if (ordEstDpLabel) ordEstDpLabel.textContent = isLunas ? 'Bayar Lunas (100%)' : 'Nominal DP (50%)';
+    if (ordEstDp) ordEstDp.textContent = formatRupiah(dp);
+    if (ordEstSisa) ordEstSisa.textContent = formatRupiah(sisa);
   }
 
   document.querySelectorAll('[data-open-customer-order]').forEach(function (btn) {
@@ -184,14 +240,17 @@
     });
   });
 
-  if (ordBajuId) {
+  if (ordBajuId && ordModal) {
     if (ordJumlah) ordJumlah.addEventListener('input', updateCustomerEstimasi);
     if (ordTglSewa) ordTglSewa.addEventListener('change', updateCustomerEstimasi);
     if (ordTglKembali) ordTglKembali.addEventListener('change', updateCustomerEstimasi);
+    ordModal.querySelectorAll('input[name="metode_pengambilan"], input[name="opsi_bayar"]').forEach(function (r) {
+      r.addEventListener('change', updateCustomerEstimasi);
+    });
     updateCustomerEstimasi();
   }
 
-  // Admin return modal with live late-fee calculator
+  // Admin return modal with live late-fee & settlement calculator
   var modalBackdrop = document.getElementById('return-modal');
   var modalCloseBtn = document.getElementById('modal-close-btn');
   var modalCancelBtn = document.getElementById('modal-cancel-btn');
@@ -204,6 +263,8 @@
   var modalEstTerlambat = document.getElementById('modal-est-terlambat');
   var modalEstDenda = document.getElementById('modal-est-denda');
   var modalEstTotal = document.getElementById('modal-est-total');
+  var modalEstDp = document.getElementById('modal-est-dp');
+  var modalEstSisa = document.getElementById('modal-est-sisa');
 
   var activeReturnMeta = null;
   var lastTriggerEl = null;
@@ -216,13 +277,16 @@
     if (isNaN(telat) || telat < 0) telat = 0;
 
     var denda = telat * activeReturnMeta.dendaSatuan * activeReturnMeta.jumlah;
-    var totalFinal = activeReturnMeta.biayaSewa + denda;
+    var totalFinal = activeReturnMeta.biayaSewa + activeReturnMeta.ongkir + denda;
+    var sisaPelunasan = Math.max(0, totalFinal - activeReturnMeta.dp);
 
     if (modalEstTerlambat) {
       modalEstTerlambat.textContent = telat > 0 ? telat + ' hari terlambat' : 'Tepat waktu (0 hari)';
     }
     if (modalEstDenda) modalEstDenda.textContent = formatRupiah(denda);
     if (modalEstTotal) modalEstTotal.textContent = formatRupiah(totalFinal);
+    if (modalEstDp) modalEstDp.textContent = formatRupiah(activeReturnMeta.dp);
+    if (modalEstSisa) modalEstSisa.textContent = formatRupiah(sisaPelunasan);
   }
 
   function closeReturnModal() {
@@ -246,6 +310,8 @@
         rencana: btn.getAttribute('data-rencana'),
         jumlah: Number(btn.getAttribute('data-jumlah') || 1),
         biayaSewa: Number(btn.getAttribute('data-biaya') || 0),
+        ongkir: Number(btn.getAttribute('data-ongkir') || 0),
+        dp: Number(btn.getAttribute('data-dp') || 0),
         dendaSatuan: Number(btn.getAttribute('data-denda') || 0)
       };
 

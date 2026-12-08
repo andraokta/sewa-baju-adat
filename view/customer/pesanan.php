@@ -17,7 +17,7 @@ foreach ($pesananSaya as $p) {
     <div>
         <div class="page-kicker">Akun Penyewa</div>
         <h1>Pesanan Saya</h1>
-        <p class="page-lead">Pantau status pemesanan baju adat Anda, cetak nota bukti sewa, atau batalkan pesanan yang belum dikonfirmasi studio.</p>
+        <p class="page-lead">Pantau status pemesanan baju adat Anda, rincian DP &amp; sisa bayar, metode pengiriman, atau cetak nota bukti sewa.</p>
     </div>
     <div class="head-actions">
         <a href="index.php?page=beranda" class="btn btn-primary">Pesan Baju Adat Lagi</a>
@@ -38,7 +38,7 @@ foreach ($pesananSaya as $p) {
     <article class="ledger-cell">
         <div class="ledger-label">Riwayat Selesai</div>
         <div class="ledger-value tabular"><?php echo $jmlSelesai; ?> Selesai</div>
-        <div class="ledger-meta">Busana telah dikembalikan ke studio</div>
+        <div class="ledger-meta">Busana telah dikembalikan dan lunas</div>
     </article>
 </section>
 
@@ -46,7 +46,7 @@ foreach ($pesananSaya as $p) {
     <div class="surface-head">
         <div>
             <h2>Riwayat Pemesanan (<?php echo count($pesananSaya); ?>)</h2>
-            <p class="surface-note">Tunjukkan nota saat mengambil atau mengembalikan busana di studio.</p>
+            <p class="surface-note">Tunjukkan nota saat mengambil busana di studio atau menerima dari kurir.</p>
         </div>
     </div>
 
@@ -61,10 +61,9 @@ foreach ($pesananSaya as $p) {
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Kode Pesanan</th>
-                        <th>Busana Adat</th>
-                        <th>Jadwal Sewa</th>
-                        <th>Total Biaya</th>
+                        <th>Kode &amp; Metode</th>
+                        <th>Busana &amp; Jadwal</th>
+                        <th>DP &amp; Total Biaya</th>
                         <th>Status</th>
                         <th>Aksi</th>
                     </tr>
@@ -73,19 +72,26 @@ foreach ($pesananSaya as $p) {
                     <?php foreach ($pesananSaya as $trx): ?>
                         <?php $telat = $trx['status'] === 'Disewa' ? hitungHariTerlambat($trx['tgl_rencana_kembali']) : 0; ?>
                         <tr>
-                            <td><span class="code-chip"><?php echo e($trx['kode_transaksi']); ?></span></td>
                             <td>
-                                <div class="cell-title"><?php echo e($trx['nama_baju']); ?></div>
-                                <div class="cell-sub"><?php echo e($trx['asal_daerah']); ?> | <?php echo (int) $trx['jumlah_sewa']; ?> unit (<?php echo e($trx['ukuran']); ?>)</div>
+                                <span class="code-chip"><?php echo e($trx['kode_transaksi']); ?></span>
+                                <div class="cell-sub" style="margin-top: 0.3rem;">
+                                    <strong><?php echo e($trx['metode_pengambilan'] ?? 'Ambil di Tempat'); ?></strong>
+                                    <?php if ((int) ($trx['ongkir'] ?? 0) > 0): ?>
+                                        (+<?php echo formatRupiah($trx['ongkir']); ?>)
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="cell-title"><?php echo e($trx['nama_baju']); ?> (<?php echo (int) $trx['jumlah_sewa']; ?> unit)</div>
+                                <div class="cell-sub tabular">
+                                    <?php echo e(formatTanggalIndo($trx['tgl_sewa'])); ?> s.d. <?php echo e(formatTanggalIndo($trx['tgl_rencana_kembali'])); ?> (<?php echo (int) $trx['lama_sewa']; ?> hari)
+                                </div>
                             </td>
                             <td class="tabular">
-                                <div><?php echo e(formatTanggalIndo($trx['tgl_sewa'])); ?> s.d. <?php echo e(formatTanggalIndo($trx['tgl_rencana_kembali'])); ?></div>
-                                <div class="cell-sub"><?php echo (int) $trx['lama_sewa']; ?> hari</div>
-                            </td>
-                            <td class="tabular">
-                                <div class="cell-title"><?php echo formatRupiah($trx['total_bayar']); ?></div>
+                                <div class="cell-title">Total: <?php echo formatRupiah($trx['total_bayar']); ?></div>
+                                <div class="cell-sub">DP: <?php echo formatRupiah($trx['nominal_dp'] ?? 0); ?> | Sisa: <?php echo formatRupiah($trx['sisa_bayar'] ?? 0); ?></div>
                                 <?php if ((int) $trx['total_denda'] > 0): ?>
-                                    <div class="cell-sub">Termasuk denda <?php echo formatRupiah($trx['total_denda']); ?></div>
+                                    <div class="cell-sub">Denda: <?php echo formatRupiah($trx['total_denda']); ?></div>
                                 <?php endif; ?>
                             </td>
                             <td>
@@ -100,6 +106,9 @@ foreach ($pesananSaya as $p) {
                                 <?php else: ?>
                                     <span class="badge badge-warn">Sedang Disewa</span>
                                 <?php endif; ?>
+                                <div class="cell-sub" style="margin-top: 0.25rem;">
+                                    Bayar: <strong><?php echo e($trx['status_pembayaran'] ?? 'DP Dibayar'); ?></strong>
+                                </div>
                             </td>
                             <td>
                                 <div class="btn-group">

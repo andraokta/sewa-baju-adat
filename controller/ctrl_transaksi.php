@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/koneksi.php';
+require_once __DIR__ . '/../model/model_baju.php';
 require_once __DIR__ . '/../model/model_transaksi.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -25,6 +26,8 @@ if ($aksi === 'pesan_customer') {
     $noHp = trim((string) ($_POST['no_hp'] ?? ($_SESSION['user']['no_hp'] ?? '')));
     $noIdentitas = trim((string) ($_POST['no_identitas'] ?? ($_SESSION['user']['no_identitas'] ?? '')));
     $alamatPenyewa = trim((string) ($_POST['alamat_penyewa'] ?? ($_SESSION['user']['alamat'] ?? '')));
+    $metodePengambilan = (($_POST['metode_pengambilan'] ?? 'Ambil di Tempat') === 'Dikirim') ? 'Dikirim' : 'Ambil di Tempat';
+    $opsiBayar = (string) ($_POST['opsi_bayar'] ?? 'dp50');
     $jumlahSewa = (int) ($_POST['jumlah_sewa'] ?? 1);
     $tglSewa = trim((string) ($_POST['tgl_sewa'] ?? date('Y-m-d')));
     $tglRencanaKembali = trim((string) ($_POST['tgl_rencana_kembali'] ?? ''));
@@ -32,6 +35,12 @@ if ($aksi === 'pesan_customer') {
 
     if ($bajuId <= 0 || $namaPenyewa === '' || $noHp === '' || $noIdentitas === '' || $jumlahSewa < 1 || $tglSewa === '' || $tglRencanaKembali === '') {
         setFlash('error', 'Lengkapi data penyewa, pilihan baju adat, jumlah unit, dan tanggal sewa terlebih dahulu.');
+        header('Location: ../index.php?page=beranda&pesan=' . $bajuId);
+        exit;
+    }
+
+    if ($metodePengambilan === 'Dikirim' && $alamatPenyewa === '') {
+        setFlash('error', 'Alamat pengiriman wajib diisi jika memilih metode Dikirim.');
         header('Location: ../index.php?page=beranda&pesan=' . $bajuId);
         exit;
     }
@@ -45,6 +54,10 @@ if ($aksi === 'pesan_customer') {
     }
 
     $lamaSewa = max(1, (int) floor(($tsKembali - $tsMulai) / 86400));
+    $baju = ambilBajuById($con, $bajuId);
+    $ongkir = $metodePengambilan === 'Dikirim' ? ONGKIR_KIRIM : 0;
+    $estimasiTagihan = ($baju ? ((int) $baju['harga_sewa'] * $lamaSewa * $jumlahSewa) : 0) + $ongkir;
+    $nominalDp = $opsiBayar === 'lunas' ? $estimasiTagihan : (int) round($estimasiTagihan * 0.5);
     $userId = (int) $_SESSION['user']['id'];
 
     $hasil = buatTransaksiSewa($con, [
@@ -54,6 +67,8 @@ if ($aksi === 'pesan_customer') {
         'no_hp' => $noHp,
         'no_identitas' => $noIdentitas,
         'alamat_penyewa' => $alamatPenyewa,
+        'metode_pengambilan' => $metodePengambilan,
+        'nominal_dp' => $nominalDp,
         'jumlah_sewa' => $jumlahSewa,
         'tgl_sewa' => $tglSewa,
         'tgl_rencana_kembali' => $tglRencanaKembali,
@@ -96,6 +111,8 @@ if ($aksi === 'buat_sewa') {
     $noHp = trim((string) ($_POST['no_hp'] ?? ''));
     $noIdentitas = trim((string) ($_POST['no_identitas'] ?? ''));
     $alamatPenyewa = trim((string) ($_POST['alamat_penyewa'] ?? ''));
+    $metodePengambilan = (($_POST['metode_pengambilan'] ?? 'Ambil di Tempat') === 'Dikirim') ? 'Dikirim' : 'Ambil di Tempat';
+    $nominalDpInput = isset($_POST['nominal_dp']) && $_POST['nominal_dp'] !== '' ? (int) $_POST['nominal_dp'] : null;
     $jumlahSewa = (int) ($_POST['jumlah_sewa'] ?? 1);
     $tglSewa = trim((string) ($_POST['tgl_sewa'] ?? date('Y-m-d')));
     $tglRencanaKembali = trim((string) ($_POST['tgl_rencana_kembali'] ?? ''));
@@ -103,6 +120,12 @@ if ($aksi === 'buat_sewa') {
 
     if ($bajuId <= 0 || $namaPenyewa === '' || $noHp === '' || $noIdentitas === '' || $jumlahSewa < 1 || $tglSewa === '' || $tglRencanaKembali === '') {
         setFlash('error', 'Lengkapi data penyewa, pilihan baju adat, jumlah unit, dan tanggal sewa terlebih dahulu.');
+        header('Location: ../index.php?page=transaksi');
+        exit;
+    }
+
+    if ($metodePengambilan === 'Dikirim' && $alamatPenyewa === '') {
+        setFlash('error', 'Alamat pengiriman wajib diisi jika memilih metode Dikirim.');
         header('Location: ../index.php?page=transaksi');
         exit;
     }
@@ -117,13 +140,14 @@ if ($aksi === 'buat_sewa') {
 
     $lamaSewa = max(1, (int) floor(($tsKembali - $tsMulai) / 86400));
 
-    $hasil = buatTransaksiSewa($con, [
+    $payload = [
         'baju_id' => $bajuId,
         'customer_id' => null,
         'nama_penyewa' => $namaPenyewa,
         'no_hp' => $noHp,
         'no_identitas' => $noIdentitas,
         'alamat_penyewa' => $alamatPenyewa,
+        'metode_pengambilan' => $metodePengambilan,
         'jumlah_sewa' => $jumlahSewa,
         'tgl_sewa' => $tglSewa,
         'tgl_rencana_kembali' => $tglRencanaKembali,
@@ -131,7 +155,12 @@ if ($aksi === 'buat_sewa') {
         'status_awal' => 'Disewa',
         'catatan' => $catatan,
         'created_by' => (int) ($_SESSION['user']['id'] ?? 1),
-    ]);
+    ];
+    if ($nominalDpInput !== null) {
+        $payload['nominal_dp'] = $nominalDpInput;
+    }
+
+    $hasil = buatTransaksiSewa($con, $payload);
 
     if ($hasil['ok']) {
         setFlash('success', 'Transaksi sewa ' . $hasil['kode'] . ' berhasil dicatat dan stok baju telah diperbarui.');
@@ -182,7 +211,7 @@ if ($aksi === 'kembalikan') {
         $infoDenda = $hasil['hari_terlambat'] > 0
             ? ' Terlambat ' . $hasil['hari_terlambat'] . ' hari dengan denda ' . formatRupiah($hasil['total_denda']) . '.'
             : ' Tepat waktu tanpa denda.';
-        setFlash('success', 'Pengembalian ' . $hasil['kode'] . ' selesai dicatat.' . $infoDenda . ' Total bayar: ' . formatRupiah($hasil['total_bayar']) . '.');
+        setFlash('success', 'Pengembalian ' . $hasil['kode'] . ' selesai dicatat (Lunas).' . $infoDenda . ' Total bayar: ' . formatRupiah($hasil['total_bayar']) . ' (pelunasan: ' . formatRupiah($hasil['sisa_pelunasan']) . ').');
     } else {
         setFlash('error', $hasil['message']);
     }

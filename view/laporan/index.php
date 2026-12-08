@@ -81,10 +81,10 @@
                     <tr>
                         <th>Kode</th>
                         <th>Tanggal Sewa</th>
-                        <th>Penyewa</th>
+                        <th>Penyewa &amp; Metode</th>
                         <th>Baju Adat</th>
-                        <th>Biaya Sewa</th>
-                        <th>Denda</th>
+                        <th>Biaya &amp; Ongkir</th>
+                        <th>DP &amp; Denda</th>
                         <th>Total Bayar</th>
                         <th>Status</th>
                     </tr>
@@ -94,14 +94,28 @@
                         <tr>
                             <td><span class="code-chip"><?php echo e($row['kode_transaksi']); ?></span></td>
                             <td class="tabular"><?php echo e(formatTanggalIndo($row['tgl_sewa'])); ?></td>
-                            <td><?php echo e($row['nama_penyewa']); ?></td>
+                            <td>
+                                <?php echo e($row['nama_penyewa']); ?>
+                                <div class="cell-sub"><?php echo e($row['metode_pengambilan'] ?? 'Ambil di Tempat'); ?></div>
+                            </td>
                             <td>
                                 <?php echo e($row['nama_baju']); ?>
                                 <div class="cell-sub"><?php echo (int) $row['jumlah_sewa']; ?> unit, <?php echo (int) $row['lama_sewa']; ?> hari</div>
                             </td>
-                            <td class="tabular"><?php echo formatRupiah($row['total_biaya_sewa']); ?></td>
-                            <td class="tabular"><?php echo formatRupiah($row['total_denda']); ?></td>
-                            <td class="tabular"><strong><?php echo formatRupiah($row['total_bayar']); ?></strong></td>
+                            <td class="tabular">
+                                <?php echo formatRupiah($row['total_biaya_sewa']); ?>
+                                <?php if ((int) ($row['ongkir'] ?? 0) > 0): ?>
+                                    <div class="cell-sub">Ongkir: <?php echo formatRupiah($row['ongkir']); ?></div>
+                                <?php endif; ?>
+                            </td>
+                            <td class="tabular">
+                                <div>DP: <?php echo formatRupiah($row['nominal_dp'] ?? 0); ?></div>
+                                <div class="cell-sub">Denda: <?php echo formatRupiah($row['total_denda']); ?></div>
+                            </td>
+                            <td class="tabular">
+                                <strong><?php echo formatRupiah($row['total_bayar']); ?></strong>
+                                <div class="cell-sub"><?php echo e($row['status_pembayaran'] ?? 'DP Dibayar'); ?></div>
+                            </td>
                             <td>
                                 <?php if ($row['status'] === 'Dikembalikan'): ?>
                                     <span class="badge badge-ok">Dikembalikan</span>

@@ -52,6 +52,13 @@ if ($aksi === 'tambah' || $aksi === 'ubah') {
             exit;
         }
 
+        $upload = simpanUploadGambarBaju($_FILES['gambar'] ?? null);
+        if (!$upload['ok']) {
+            setFlash('error', $upload['message']);
+            header('Location: ../index.php?page=katalog');
+            exit;
+        }
+
         $ok = tambahBaju($con, [
             'kode_baju' => $kodeBaju,
             'nama_baju' => $namaBaju,
@@ -63,6 +70,7 @@ if ($aksi === 'tambah' || $aksi === 'ubah') {
             'harga_sewa' => $hargaSewa,
             'denda_per_hari' => $dendaPerHari,
             'deskripsi' => $deskripsi,
+            'gambar' => $upload['path'],
         ]);
 
         if ($ok) {
@@ -91,6 +99,14 @@ if ($aksi === 'tambah' || $aksi === 'ubah') {
 
     $stokTersediaBaru = $stokTotal - $sedangDisewa;
 
+    $upload = simpanUploadGambarBaju($_FILES['gambar'] ?? null);
+    if (!$upload['ok']) {
+        setFlash('error', $upload['message']);
+        header('Location: ../index.php?page=katalog&edit=' . $id);
+        exit;
+    }
+    $gambarFinal = $upload['path'] !== null ? $upload['path'] : ($lama['gambar'] ?? null);
+
     $ok = ubahBaju($con, $id, [
         'nama_baju' => $namaBaju,
         'asal_daerah' => $asalDaerah,
@@ -101,6 +117,7 @@ if ($aksi === 'tambah' || $aksi === 'ubah') {
         'harga_sewa' => $hargaSewa,
         'denda_per_hari' => $dendaPerHari,
         'deskripsi' => $deskripsi,
+        'gambar' => $gambarFinal,
     ]);
 
     if ($ok) {

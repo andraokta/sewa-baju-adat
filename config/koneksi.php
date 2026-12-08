@@ -138,6 +138,8 @@ function requireCustomer(): void {
     }
 }
 
+define('ONGKIR_KIRIM', 25000);
+
 function hitungHariTerlambat(string $tglRencana, ?string $tglBanding = null): int {
     $batas = strtotime($tglRencana);
     $aktual = strtotime($tglBanding ?: date('Y-m-d'));
@@ -145,4 +147,49 @@ function hitungHariTerlambat(string $tglRencana, ?string $tglBanding = null): in
         return 0;
     }
     return (int) floor(($aktual - $batas) / 86400);
+}
+
+function simpanUploadGambarBaju(?array $file): array {
+    if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return ['ok' => true, 'path' => null];
+    }
+
+    if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+        return ['ok' => false, 'message' => 'Gagal mengunggah file gambar. Pastikan ukuran maksimal 2 MB.'];
+    }
+
+    if ((int) ($file['size'] ?? 0) > 2 * 1024 * 1024) {
+        return ['ok' => false, 'message' => 'Ukuran gambar maksimal 2 MB.'];
+    }
+
+    $tmpPath = (string) ($file['tmp_name'] ?? '');
+    if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+        return ['ok' => false, 'message' => 'File unggahan tidak valid.'];
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($tmpPath);
+    $allowed = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
+    if (!isset($allowed[$mime])) {
+        return ['ok' => false, 'message' => 'Format gambar harus JPG, PNG, atau WEBP.'];
+    }
+
+    $uploadDir = dirname(__DIR__) . '/assets/uploads/baju';
+    if (!is_dir($uploadDir)) {
+        @mkdir($uploadDir, 0755, true);
+    }
+
+    $filename = 'baju-' . date('YmdHis') . '-' . bin2hex(random_bytes(4)) . '.' . $allowed[$mime];
+    $destPath = $uploadDir . '/' . $filename;
+
+    if (!move_uploaded_file($tmpPath, $destPath)) {
+        return ['ok' => false, 'message' => 'Gagal menyimpan file gambar ke server.'];
+    }
+
+    return ['ok' => true, 'path' => 'assets/uploads/baju/' . $filename];
 }

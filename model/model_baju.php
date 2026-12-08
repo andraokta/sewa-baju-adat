@@ -92,15 +92,15 @@ function generateKodeBaju(mysqli $con, string $asalDaerah, string $namaBaju): st
 function tambahBaju(mysqli $con, array $data): bool {
     $stmt = mysqli_prepare(
         $con,
-        'INSERT INTO baju_adat (kode_baju, nama_baju, asal_daerah, kategori, ukuran, stok_total, stok_tersedia, harga_sewa, denda_per_hari, deskripsi)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO baju_adat (kode_baju, nama_baju, asal_daerah, kategori, ukuran, stok_total, stok_tersedia, harga_sewa, denda_per_hari, deskripsi, gambar)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
     if (!$stmt) {
         return false;
     }
     mysqli_stmt_bind_param(
         $stmt,
-        'sssssiiiis',
+        'sssssiiiiss',
         $data['kode_baju'],
         $data['nama_baju'],
         $data['asal_daerah'],
@@ -110,7 +110,8 @@ function tambahBaju(mysqli $con, array $data): bool {
         $data['stok_tersedia'],
         $data['harga_sewa'],
         $data['denda_per_hari'],
-        $data['deskripsi']
+        $data['deskripsi'],
+        $data['gambar']
     );
     $ok = mysqli_stmt_execute($stmt);
     mysqli_stmt_close($stmt);
@@ -122,7 +123,7 @@ function ubahBaju(mysqli $con, int $id, array $data): bool {
         $con,
         'UPDATE baju_adat
          SET nama_baju = ?, asal_daerah = ?, kategori = ?, ukuran = ?,
-             stok_total = ?, stok_tersedia = ?, harga_sewa = ?, denda_per_hari = ?, deskripsi = ?
+             stok_total = ?, stok_tersedia = ?, harga_sewa = ?, denda_per_hari = ?, deskripsi = ?, gambar = ?
          WHERE id = ?'
     );
     if (!$stmt) {
@@ -130,7 +131,7 @@ function ubahBaju(mysqli $con, int $id, array $data): bool {
     }
     mysqli_stmt_bind_param(
         $stmt,
-        'ssssiiiisi',
+        'ssssiiiissi',
         $data['nama_baju'],
         $data['asal_daerah'],
         $data['kategori'],
@@ -140,6 +141,7 @@ function ubahBaju(mysqli $con, int $id, array $data): bool {
         $data['harga_sewa'],
         $data['denda_per_hari'],
         $data['deskripsi'],
+        $data['gambar'],
         $id
     );
     $ok = mysqli_stmt_execute($stmt);

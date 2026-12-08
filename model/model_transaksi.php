@@ -113,7 +113,27 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
 
         $hargaSatuan = (int) $baju['harga_sewa'];
         $dendaSatuan = (int) $baju['denda_per_hari'];
+        $metodePengambilan = ($data['metode_pengambilan'] ?? 'Ambil di Tempat') === 'Dikirim' ? 'Dikirim' : 'Ambil di Tempat';
+        $ongkir = $metodePengambilan === 'Dikirim' ? ONGKIR_KIRIM : 0;
         $totalBiayaSewa = $hargaSatuan * $data['lama_sewa'] * $data['jumlah_sewa'];
+        $totalTagihan = $totalBiayaSewa + $ongkir;
+
+        $nominalDp = isset($data['nominal_dp']) ? (int) $data['nominal_dp'] : (int) round($totalTagihan * 0.5);
+        if ($nominalDp < 0) {
+            $nominalDp = 0;
+        }
+        if ($nominalDp > $totalTagihan) {
+            $nominalDp = $totalTagihan;
+        }
+        $sisaBayar = $totalTagihan - $nominalDp;
+        if ($sisaBayar === 0 && $totalTagihan > 0) {
+            $statusPembayaran = 'Lunas';
+        } elseif ($nominalDp > 0) {
+            $statusPembayaran = 'DP Dibayar';
+        } else {
+            $statusPembayaran = 'Belum Bayar';
+        }
+
         $kodeTransaksi = generateKodeTransaksi($con, $data['tgl_sewa']);
         $statusAwal = ($data['status_awal'] ?? 'Disewa') === 'Menunggu Konfirmasi' ? 'Menunggu Konfirmasi' : 'Disewa';
         $customerId = isset($data['customer_id']) && $data['customer_id'] > 0 ? (int) $data['customer_id'] : null;
@@ -121,14 +141,15 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
         $stmtIns = mysqli_prepare(
             $con,
             'INSERT INTO transaksi_sewa (
-                kode_transaksi, baju_id, customer_id, nama_penyewa, no_hp, no_identitas, alamat_penyewa,
+                kode_transaksi, baju_id, customer_id, nama_penyewa, no_hp, no_identitas, alamat_penyewa, metode_pengambilan,
                 jumlah_sewa, tgl_sewa, tgl_rencana_kembali, lama_sewa,
-                harga_satuan, denda_satuan, total_biaya_sewa, total_bayar, status, catatan, created_by
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                harga_satuan, denda_satuan, ongkir, total_biaya_sewa, nominal_dp, sisa_bayar, total_bayar,
+                status_pembayaran, status, catatan, created_by
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         mysqli_stmt_bind_param(
             $stmtIns,
-            'siissssissiiiiissi',
+            'siisssssissiiiiiiiisssi',
             $kodeTransaksi,
             $data['baju_id'],
             $customerId,
@@ -136,14 +157,19 @@ function buatTransaksiSewa(mysqli $con, array $data): array {
             $data['no_hp'],
             $data['no_identitas'],
             $data['alamat_penyewa'],
+            $metodePengambilan,
             $data['jumlah_sewa'],
             $data['tgl_sewa'],
             $data['tgl_rencana_kembali'],
             $data['lama_sewa'],
             $hargaSatuan,
             $dendaSatuan,
+            $ongkir,
             $totalBiayaSewa,
-            $totalBiayaSewa,
+            $nominalDp,
+            $sisaBayar,
+            $totalTagihan,
+            $statusPembayaran,
             $statusAwal,
             $data['catatan'],
             $data['created_by']
@@ -266,7 +292,8 @@ function prosesPengembalian(mysqli $con, int $transaksiId, string $tglKembaliAkt
 
         $hariTerlambat = hitungHariTerlambat($trx['tgl_rencana_kembali'], $tglKembaliAktual);
         $totalDenda = $hariTerlambat * (int) $trx['denda_satuan'] * (int) $trx['jumlah_sewa'];
-        $totalBayar = (int) $trx['total_biaya_sewa'] + $totalDenda;
+        $totalBayar = (int) $trx['total_biaya_sewa'] + (int) ($trx['ongkir'] ?? 0) + $totalDenda;
+        $sisaPelunasan = max(0, $totalBayar - (int) ($trx['nominal_dp'] ?? 0));
 
         $catatanFinal = trim((string) ($trx['catatan'] ?? ''));
         if ($catatanTambahan !== '') {
@@ -276,7 +303,7 @@ function prosesPengembalian(mysqli $con, int $transaksiId, string $tglKembaliAkt
         $stmtUpd = mysqli_prepare(
             $con,
             'UPDATE transaksi_sewa
-             SET tgl_kembali_aktual = ?, hari_terlambat = ?, total_denda = ?, total_bayar = ?, status = "Dikembalikan", catatan = ?
+             SET tgl_kembali_aktual = ?, hari_terlambat = ?, total_denda = ?, total_bayar = ?, sisa_bayar = 0, status_pembayaran = "Lunas", status = "Dikembalikan", catatan = ?
              WHERE id = ?'
         );
         mysqli_stmt_bind_param($stmtUpd, 'siiisi', $tglKembaliAktual, $hariTerlambat, $totalDenda, $totalBayar, $catatanFinal, $transaksiId);
@@ -309,7 +336,8 @@ function prosesPengembalian(mysqli $con, int $transaksiId, string $tglKembaliAkt
             'kode' => $trx['kode_transaksi'],
             'hari_terlambat' => $hariTerlambat,
             'total_denda' => $totalDenda,
-            'total_bayar' => $totalBayar
+            'total_bayar' => $totalBayar,
+            'sisa_pelunasan' => $sisaPelunasan
         ];
     } catch (Throwable $e) {
         mysqli_rollback($con);

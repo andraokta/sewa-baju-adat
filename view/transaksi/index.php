@@ -2,7 +2,7 @@
     <div>
         <div class="page-kicker">Operasional Harian</div>
         <h1>Penyewaan &amp; Pengembalian</h1>
-        <p class="page-lead">Konfirmasi pesanan online dari penyewa, catat transaksi di tempat, proses pengembalian beserta denda otomatis, dan cetak nota.</p>
+        <p class="page-lead">Konfirmasi pesanan online, catat DP dan metode pengambilan (di tempat atau dikirim), proses pengembalian beserta pelunasan &amp; denda.</p>
     </div>
     <div class="head-actions">
         <button type="button" class="btn btn-primary" data-open-modal="sewa-modal" <?php echo empty($bajuTersedia) ? 'disabled' : ''; ?>>
@@ -56,8 +56,8 @@
                 <thead>
                     <tr>
                         <th>Kode &amp; Penyewa</th>
-                        <th>Busana &amp; Jadwal</th>
-                        <th>Biaya &amp; Denda</th>
+                        <th>Busana &amp; Pengambilan</th>
+                        <th>DP, Sisa &amp; Total</th>
                         <th>Status</th>
                         <th>Aksi</th>
                     </tr>
@@ -74,15 +74,18 @@
                             <td>
                                 <div class="cell-title"><?php echo e($trx['nama_baju']); ?> (<?php echo (int) $trx['jumlah_sewa']; ?> unit)</div>
                                 <div class="cell-sub tabular">
-                                    Sewa: <?php echo e(formatTanggalIndo($trx['tgl_sewa'])); ?> | Batas: <?php echo e(formatTanggalIndo($trx['tgl_rencana_kembali'])); ?>
+                                    <?php echo e(formatTanggalIndo($trx['tgl_sewa'])); ?> s.d. <?php echo e(formatTanggalIndo($trx['tgl_rencana_kembali'])); ?> (<?php echo (int) $trx['lama_sewa']; ?> hari)
                                 </div>
-                                <?php if (!empty($trx['tgl_kembali_aktual'])): ?>
-                                    <div class="cell-sub tabular">Kembali aktual: <?php echo e(formatTanggalIndo($trx['tgl_kembali_aktual'])); ?></div>
-                                <?php endif; ?>
+                                <div class="cell-sub">
+                                    <strong><?php echo e($trx['metode_pengambilan'] ?? 'Ambil di Tempat'); ?></strong>
+                                    <?php if ((int) ($trx['ongkir'] ?? 0) > 0): ?>
+                                        (+<?php echo formatRupiah($trx['ongkir']); ?>)
+                                    <?php endif; ?>
+                                </div>
                             </td>
                             <td class="tabular">
-                                <div class="cell-title"><?php echo formatRupiah($trx['total_bayar']); ?></div>
-                                <div class="cell-sub">Sewa: <?php echo formatRupiah($trx['total_biaya_sewa']); ?> (<?php echo (int) $trx['lama_sewa']; ?> hari)</div>
+                                <div class="cell-title">Total: <?php echo formatRupiah($trx['total_bayar']); ?></div>
+                                <div class="cell-sub">DP: <?php echo formatRupiah($trx['nominal_dp'] ?? 0); ?> | Sisa: <?php echo formatRupiah($trx['sisa_bayar'] ?? 0); ?></div>
                                 <?php if ((int) $trx['total_denda'] > 0): ?>
                                     <div class="cell-sub">Denda: <?php echo formatRupiah($trx['total_denda']); ?> (<?php echo (int) $trx['hari_terlambat']; ?> hari)</div>
                                 <?php endif; ?>
@@ -99,6 +102,9 @@
                                 <?php else: ?>
                                     <span class="badge badge-warn">Sedang Disewa</span>
                                 <?php endif; ?>
+                                <div class="cell-sub" style="margin-top: 0.25rem;">
+                                    Bayar: <strong><?php echo e($trx['status_pembayaran'] ?? 'DP Dibayar'); ?></strong>
+                                </div>
                             </td>
                             <td>
                                 <div class="btn-group">
@@ -127,6 +133,8 @@
                                             data-rencana="<?php echo e($trx['tgl_rencana_kembali']); ?>"
                                             data-jumlah="<?php echo (int) $trx['jumlah_sewa']; ?>"
                                             data-biaya="<?php echo (int) $trx['total_biaya_sewa']; ?>"
+                                            data-ongkir="<?php echo (int) ($trx['ongkir'] ?? 0); ?>"
+                                            data-dp="<?php echo (int) ($trx['nominal_dp'] ?? 0); ?>"
                                             data-denda="<?php echo (int) $trx['denda_satuan']; ?>"
                                         >
                                             Proses Kembali
@@ -155,8 +163,8 @@
     <div class="modal-dialog modal-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="sewa-modal-title">
         <div class="modal-head">
             <div>
-                <h2 id="sewa-modal-title">Catat Penyewaan Baru (Di Tempat)</h2>
-                <p class="surface-note">Stok baju berkurang otomatis saat transaksi disimpan.</p>
+                <h2 id="sewa-modal-title">Catat Penyewaan Baru</h2>
+                <p class="surface-note">Stok baju berkurang otomatis dan rincian DP/ongkir langsung dihitung.</p>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" data-close-modal="sewa-modal" aria-label="Tutup formulir penyewaan">Tutup</button>
         </div>
@@ -199,8 +207,8 @@
                     <input id="no_identitas" name="no_identitas" type="text" class="input" required placeholder="Nomor identitas jaminan">
                 </div>
                 <div class="field">
-                    <label for="alamat_penyewa">Alamat Penyewa</label>
-                    <input id="alamat_penyewa" name="alamat_penyewa" type="text" class="input" placeholder="Kelurahan / Kecamatan">
+                    <label for="alamat_penyewa" id="adm-alamat-label">Alamat Penyewa / Pengiriman</label>
+                    <input id="alamat_penyewa" name="alamat_penyewa" type="text" class="input" placeholder="Wajib diisi jika Dikirim">
                 </div>
             </div>
 
@@ -219,6 +227,28 @@
                 </div>
             </div>
 
+            <div class="form-row-2">
+                <div class="field">
+                    <span class="field-label">Metode Pengambilan</span>
+                    <div class="radio-group" role="radiogroup" aria-label="Metode pengambilan busana">
+                        <label class="radio-option">
+                            <input type="radio" name="metode_pengambilan" value="Ambil di Tempat" checked>
+                            <span>Ambil di Tempat (Rp 0)</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="metode_pengambilan" value="Dikirim">
+                            <span>Dikirim (+ Rp 25.000)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="nominal_dp">Nominal DP / Uang Muka (Rp)</label>
+                    <input id="nominal_dp" name="nominal_dp" type="number" min="0" step="5000" class="input tabular" placeholder="Kosongkan untuk otomatis DP 50%">
+                    <span class="field-hint">Isi nominal DP atau biarkan kosong untuk otomatis 50%.</span>
+                </div>
+            </div>
+
             <div class="field">
                 <label for="catatan">Catatan Acara</label>
                 <input id="catatan" name="catatan" type="text" class="input" placeholder="Misal: Wisuda / Lamaran">
@@ -226,16 +256,20 @@
 
             <div class="estimate-box" aria-live="polite">
                 <div class="estimate-row">
-                    <span>Durasi &amp; Unit</span>
-                    <span id="est-durasi" class="tabular">2 hari x 1 unit</span>
+                    <span>Durasi &amp; Biaya Sewa</span>
+                    <span id="est-durasi" class="tabular">2 hari x 1 unit (Rp 0)</span>
                 </div>
                 <div class="estimate-row">
-                    <span>Tarif Sewa</span>
-                    <span id="est-tarif" class="tabular">Rp 0 / hari</span>
+                    <span>Ongkos Kirim</span>
+                    <span id="est-ongkir" class="tabular">Rp 0 (Ambil di Tempat)</span>
                 </div>
                 <div class="estimate-row estimate-total">
-                    <span>Estimasi Biaya Sewa</span>
+                    <span>Total Tagihan</span>
                     <span id="est-total" class="tabular">Rp 0</span>
+                </div>
+                <div class="estimate-row">
+                    <span>DP Dibayar / Sisa Bayar</span>
+                    <span id="est-dp-sisa" class="tabular">DP Rp 0 | Sisa Rp 0</span>
                 </div>
             </div>
 
@@ -250,7 +284,7 @@
 <div id="return-modal" class="modal-backdrop" hidden>
     <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="return-modal-title">
         <div class="modal-head">
-            <h2 id="return-modal-title">Proses Pengembalian Busana</h2>
+            <h2 id="return-modal-title">Proses Pengembalian &amp; Pelunasan</h2>
             <button type="button" id="modal-close-btn" class="btn btn-secondary btn-sm" aria-label="Tutup dialog pengembalian">Tutup</button>
         </div>
 
@@ -282,14 +316,22 @@
                     <span>Estimasi Denda</span>
                     <span id="modal-est-denda" class="tabular">Rp 0</span>
                 </div>
-                <div class="estimate-row estimate-total">
-                    <span>Total Akhir (Sewa + Denda)</span>
+                <div class="estimate-row">
+                    <span>Total Akhir (Sewa + Ongkir + Denda)</span>
                     <span id="modal-est-total" class="tabular">Rp 0</span>
+                </div>
+                <div class="estimate-row">
+                    <span>DP Sudah Dibayar</span>
+                    <span id="modal-est-dp" class="tabular">Rp 0</span>
+                </div>
+                <div class="estimate-row estimate-total">
+                    <span>Sisa Pelunasan Saat Kembali</span>
+                    <span id="modal-est-sisa" class="tabular">Rp 0</span>
                 </div>
             </div>
 
             <div class="btn-group">
-                <button type="submit" class="btn btn-primary" data-busy-text="Menyimpan pengembalian...">Selesaikan Pengembalian</button>
+                <button type="submit" class="btn btn-primary" data-busy-text="Menyimpan pengembalian...">Selesaikan &amp; Lunasi</button>
                 <button type="button" id="modal-cancel-btn" class="btn btn-secondary">Batal</button>
             </div>
         </form>

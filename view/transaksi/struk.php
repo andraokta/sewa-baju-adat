@@ -28,8 +28,10 @@
             <div style="text-align: right;">
                 <span class="code-chip"><?php echo e($trx['kode_transaksi']); ?></span>
                 <div class="cell-sub" style="margin-top: 0.4rem;">
-                    Status:
-                    <strong><?php echo e($trx['status']); ?></strong>
+                    Status: <strong><?php echo e($trx['status']); ?></strong>
+                </div>
+                <div class="cell-sub">
+                    Pembayaran: <strong><?php echo e($trx['status_pembayaran'] ?? 'DP Dibayar'); ?></strong>
                 </div>
             </div>
         </header>
@@ -42,7 +44,9 @@
                 <dd><?php echo e($trx['no_hp']); ?></dd>
                 <dt>No. Identitas (Jaminan)</dt>
                 <dd><?php echo e($trx['no_identitas']); ?></dd>
-                <dt>Alamat</dt>
+                <dt>Metode Pengambilan</dt>
+                <dd><strong><?php echo e($trx['metode_pengambilan'] ?? 'Ambil di Tempat'); ?></strong></dd>
+                <dt>Alamat Penyewa / Pengiriman</dt>
                 <dd><?php echo e($trx['alamat_penyewa'] ?: '-'); ?></dd>
             </dl>
 
@@ -62,7 +66,7 @@
             <table class="data-table" style="min-width: 100%;">
                 <thead>
                     <tr>
-                        <th>Busana Adat</th>
+                        <th>Rincian Biaya</th>
                         <th>Jumlah</th>
                         <th>Tarif / Hari</th>
                         <th>Subtotal</th>
@@ -79,12 +83,24 @@
                         <td class="tabular"><?php echo formatRupiah($trx['total_biaya_sewa']); ?></td>
                     </tr>
                     <tr>
+                        <td colspan="3">Ongkos kirim (<?php echo e($trx['metode_pengambilan'] ?? 'Ambil di Tempat'); ?>)</td>
+                        <td class="tabular"><?php echo formatRupiah($trx['ongkir'] ?? 0); ?></td>
+                    </tr>
+                    <tr>
                         <td colspan="3">Denda keterlambatan (<?php echo (int) $trx['hari_terlambat']; ?> hari x <?php echo formatRupiah($trx['denda_satuan']); ?> x <?php echo (int) $trx['jumlah_sewa']; ?> unit)</td>
                         <td class="tabular"><?php echo formatRupiah($trx['total_denda']); ?></td>
                     </tr>
                     <tr>
-                        <th colspan="3">Total Pembayaran</th>
+                        <th colspan="3">Total Tagihan</th>
                         <th class="tabular"><?php echo formatRupiah($trx['total_bayar']); ?></th>
+                    </tr>
+                    <tr>
+                        <td colspan="3">Uang Muka (DP) Dibayar</td>
+                        <td class="tabular"><?php echo formatRupiah($trx['nominal_dp'] ?? 0); ?></td>
+                    </tr>
+                    <tr>
+                        <th colspan="3">Sisa Pembayaran</th>
+                        <th class="tabular"><?php echo formatRupiah($trx['sisa_bayar'] ?? 0); ?></th>
                     </tr>
                 </tbody>
             </table>
