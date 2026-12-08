@@ -68,6 +68,8 @@
                         $telatAktif = $trx['status'] === 'Disewa' ? hitungHariTerlambat($trx['tgl_rencana_kembali']) : 0;
                         $estDendaBerjalan = $telatAktif * (int) $trx['denda_satuan'] * (int) $trx['jumlah_sewa'];
                         $buktiAda = !empty($trx['bukti_dp']) && file_exists(__DIR__ . '/../../' . $trx['bukti_dp']);
+                        $buktiLunasAda = !empty($trx['bukti_pelunasan']) && file_exists(__DIR__ . '/../../' . $trx['bukti_pelunasan']);
+                        $statusBayar = (string) ($trx['status_pembayaran'] ?? 'DP Dibayar');
                         ?>
                         <tr>
                             <td>
@@ -103,6 +105,12 @@
                                 <?php if ($buktiAda): ?>
                                     <div class="cell-sub"><a href="<?php echo e(assetUrl($trx['bukti_dp'])); ?>" target="_blank" rel="noopener" class="text-link">Lihat Bukti DP</a></div>
                                 <?php endif; ?>
+                                <?php if ($buktiLunasAda): ?>
+                                    <div class="cell-sub"><a href="<?php echo e(assetUrl($trx['bukti_pelunasan'])); ?>" target="_blank" rel="noopener" class="text-link">Lihat Bukti Pelunasan</a></div>
+                                <?php endif; ?>
+                                <?php if (!empty($trx['metode_pelunasan']) && $statusBayar !== 'Lunas'): ?>
+                                    <div class="cell-sub">Via: <?php echo e($trx['metode_pelunasan']); ?></div>
+                                <?php endif; ?>
                             </td>
                             <td>
                                 <?php if ($trx['status'] === 'Menunggu Konfirmasi'): ?>
@@ -117,7 +125,7 @@
                                     <span class="badge badge-warn">Sedang Disewa</span>
                                 <?php endif; ?>
                                 <div class="cell-sub" style="margin-top: 0.25rem;">
-                                    Bayar: <strong><?php echo e($trx['status_pembayaran'] ?? 'DP Dibayar'); ?></strong>
+                                    Bayar: <strong><?php echo e($statusBayar); ?></strong>
                                 </div>
                             </td>
                             <td>
@@ -129,6 +137,14 @@
                                             <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
                                             <button type="submit" class="btn btn-primary btn-sm">Konfirmasi Sewa</button>
                                         </form>
+                                        <?php if ((int) ($trx['sisa_bayar'] ?? 0) > 0 && $statusBayar === 'Menunggu Verifikasi Lunas'): ?>
+                                            <form method="post" action="controller/ctrl_transaksi.php">
+                                                <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
+                                                <input type="hidden" name="aksi" value="lunasi">
+                                                <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
+                                                <button type="submit" class="btn btn-gold btn-sm">Verifikasi Lunas</button>
+                                            </form>
+                                        <?php endif; ?>
                                         <form method="post" action="controller/ctrl_transaksi.php" data-confirm="Tolak dan batalkan pesanan <?php echo e($trx['kode_transaksi']); ?>? Stok akan dipulihkan.">
                                             <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
                                             <input type="hidden" name="aksi" value="tolak">
@@ -156,7 +172,9 @@
                                                 <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
                                                 <input type="hidden" name="aksi" value="lunasi">
                                                 <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
-                                                <button type="submit" class="btn btn-secondary btn-sm">Lunasi Sisa</button>
+                                                <button type="submit" class="btn <?php echo $statusBayar === 'Menunggu Verifikasi Lunas' ? 'btn-primary' : 'btn-secondary'; ?> btn-sm">
+                                                    <?php echo $statusBayar === 'Menunggu Verifikasi Lunas' ? 'Verifikasi Lunas' : 'Lunasi Sisa'; ?>
+                                                </button>
                                             </form>
                                         <?php endif; ?>
                                         <button

@@ -260,6 +260,26 @@ function simpanBuktiDpTransaksi(mysqli $con, int $transaksiId, int $customerId, 
     return ['ok' => true];
 }
 
+function simpanBuktiPelunasanTransaksi(mysqli $con, int $transaksiId, int $customerId, string $metodePelunasan, ?string $path): array {
+    $stmt = mysqli_prepare(
+        $con,
+        'UPDATE transaksi_sewa
+         SET metode_pelunasan = ?, bukti_pelunasan = COALESCE(?, bukti_pelunasan), status_pembayaran = "Menunggu Verifikasi Lunas"
+         WHERE id = ? AND customer_id = ? AND sisa_bayar > 0 AND status IN ("Menunggu Konfirmasi", "Disewa")'
+    );
+    if (!$stmt) {
+        return ['ok' => false, 'message' => 'Gagal menyimpan pengajuan pelunasan.'];
+    }
+    mysqli_stmt_bind_param($stmt, 'ssii', $metodePelunasan, $path, $transaksiId, $customerId);
+    mysqli_stmt_execute($stmt);
+    $affected = mysqli_stmt_affected_rows($stmt);
+    mysqli_stmt_close($stmt);
+    if ($affected < 1) {
+        return ['ok' => false, 'message' => 'Pesanan tidak ditemukan, sudah lunas, atau sudah selesai.'];
+    }
+    return ['ok' => true];
+}
+
 function kirimPesananKurir(mysqli $con, int $transaksiId): array {
     $resi = sprintf('KRR-%s-%03d', date('Ymd'), $transaksiId);
     $stmt = mysqli_prepare(

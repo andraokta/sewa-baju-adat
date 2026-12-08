@@ -291,6 +291,70 @@
     updateCustomerEstimasi();
   }
 
+  // Customer pelunasan modal on Pesanan Saya
+  var lunasModal = document.getElementById('pelunasan-modal');
+  var lunasTrxId = document.getElementById('lunas-trx-id');
+  var lunasKode = document.getElementById('lunas-kode');
+  var lunasBaju = document.getElementById('lunas-baju');
+  var lunasTotal = document.getElementById('lunas-total');
+  var lunasDp = document.getElementById('lunas-dp');
+  var lunasSisa = document.getElementById('lunas-sisa');
+  var lunasDendaRow = document.getElementById('lunas-denda-row');
+  var lunasDenda = document.getElementById('lunas-denda');
+  var lunasBukti = document.getElementById('lunas-bukti');
+  var lunasBuktiLabel = document.getElementById('lunas-bukti-label');
+  var lunasRekHint = document.getElementById('lunas-rek-hint');
+
+  function updatePelunasanMetodeUI() {
+    if (!lunasModal) return;
+    var metodeEl = lunasModal.querySelector('input[name="metode_pelunasan"]:checked');
+    var metode = metodeEl ? metodeEl.value : 'Transfer Bank';
+    var isTunai = metode === 'Tunai di Studio / COD';
+
+    if (lunasBukti) lunasBukti.required = !isTunai;
+    if (lunasBuktiLabel) {
+      lunasBuktiLabel.textContent = isTunai
+        ? 'Upload Bukti Pelunasan (Opsional untuk Tunai / COD)'
+        : 'Upload Bukti Pelunasan (Wajib, JPG/PNG/WEBP maks 2MB)';
+    }
+    if (lunasRekHint) {
+      if (metode === 'QRIS') {
+        lunasRekHint.textContent = 'Pindai QRIS Studio Wastra Nusantara lalu unggah tangkapan layar bukti bayar.';
+      } else if (isTunai) {
+        lunasRekHint.textContent = 'Siapkan uang pas saat pengambilan/pengembalian di studio atau saat kurir tiba.';
+      } else {
+        lunasRekHint.textContent = 'Transfer sisa pembayaran ke BCA 7120-8891-00 a.n. Studio Wastra Nusantara.';
+      }
+    }
+  }
+
+  document.querySelectorAll('[data-open-pelunasan]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (!lunasModal || !lunasTrxId) return;
+      lunasTrxId.value = btn.getAttribute('data-id') || '';
+      if (lunasKode) lunasKode.textContent = btn.getAttribute('data-kode') || '';
+      if (lunasBaju) lunasBaju.textContent = btn.getAttribute('data-baju') || '';
+      if (lunasTotal) lunasTotal.textContent = formatRupiah(btn.getAttribute('data-total') || 0);
+      if (lunasDp) lunasDp.textContent = formatRupiah(btn.getAttribute('data-dp') || 0);
+      if (lunasSisa) lunasSisa.textContent = formatRupiah(btn.getAttribute('data-sisa') || 0);
+
+      var dendaEst = Number(btn.getAttribute('data-denda-est') || 0);
+      if (lunasDendaRow && lunasDenda) {
+        lunasDendaRow.hidden = dendaEst <= 0;
+        lunasDenda.textContent = formatRupiah(dendaEst) + ' (dibayar saat pengembalian)';
+      }
+
+      updatePelunasanMetodeUI();
+      openModalById('pelunasan-modal', btn);
+    });
+  });
+
+  if (lunasModal) {
+    lunasModal.querySelectorAll('input[name="metode_pelunasan"]').forEach(function (r) {
+      r.addEventListener('change', updatePelunasanMetodeUI);
+    });
+  }
+
   // Admin return modal with live late-fee & settlement calculator
   var modalBackdrop = document.getElementById('return-modal');
   var modalCloseBtn = document.getElementById('modal-close-btn');
@@ -378,7 +442,7 @@
       closeSidebar();
       closePublicNav();
       closeReturnModal();
-      ['katalog-modal', 'sewa-modal', 'customer-order-modal'].forEach(closeModalById);
+      ['katalog-modal', 'sewa-modal', 'customer-order-modal', 'pelunasan-modal'].forEach(closeModalById);
     }
   });
 

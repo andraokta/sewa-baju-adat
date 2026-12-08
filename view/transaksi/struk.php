@@ -32,6 +32,9 @@
                 </div>
                 <div class="cell-sub">
                     Pembayaran: <strong><?php echo e($trx['status_pembayaran'] ?? 'DP Dibayar'); ?></strong>
+                    <?php if (!empty($trx['metode_pelunasan'])): ?>
+                        (<?php echo e($trx['metode_pelunasan']); ?>)
+                    <?php endif; ?>
                 </div>
             </div>
         </header>

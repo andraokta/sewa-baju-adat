@@ -227,3 +227,7 @@ function simpanUploadGambarBaju(?array $file): array {
 function simpanUploadBuktiDp(?array $file): array {
     return simpanUploadGambar($file, 'bukti', 'dp');
 }
+
+function simpanUploadBuktiPelunasan(?array $file): array {
+    return simpanUploadGambar($file, 'bukti', 'lunas');
+}

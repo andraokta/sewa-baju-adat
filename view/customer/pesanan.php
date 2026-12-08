@@ -74,6 +74,9 @@ foreach ($pesananSaya as $p) {
                         $telat = $trx['status'] === 'Disewa' ? hitungHariTerlambat($trx['tgl_rencana_kembali']) : 0;
                         $estDendaBerjalan = $telat * (int) $trx['denda_satuan'] * (int) $trx['jumlah_sewa'];
                         $buktiAda = !empty($trx['bukti_dp']) && file_exists(__DIR__ . '/../../' . $trx['bukti_dp']);
+                        $buktiLunasAda = !empty($trx['bukti_pelunasan']) && file_exists(__DIR__ . '/../../' . $trx['bukti_pelunasan']);
+                        $sisaBayar = (int) ($trx['sisa_bayar'] ?? 0);
+                        $statusBayar = (string) ($trx['status_pembayaran'] ?? 'DP Dibayar');
                         ?>
                         <tr>
                             <td>
@@ -107,6 +110,12 @@ foreach ($pesananSaya as $p) {
                                 <?php if ($buktiAda): ?>
                                     <div class="cell-sub"><a href="<?php echo e(assetUrl($trx['bukti_dp'])); ?>" target="_blank" rel="noopener" class="text-link">Lihat Bukti DP</a></div>
                                 <?php endif; ?>
+                                <?php if ($buktiLunasAda): ?>
+                                    <div class="cell-sub"><a href="<?php echo e(assetUrl($trx['bukti_pelunasan'])); ?>" target="_blank" rel="noopener" class="text-link">Lihat Bukti Pelunasan</a></div>
+                                <?php endif; ?>
+                                <?php if (!empty($trx['metode_pelunasan']) && $statusBayar !== 'Lunas'): ?>
+                                    <div class="cell-sub">Pelunasan: <?php echo e($trx['metode_pelunasan']); ?></div>
+                                <?php endif; ?>
                             </td>
                             <td>
                                 <?php if ($trx['status'] === 'Menunggu Konfirmasi'): ?>
@@ -121,11 +130,27 @@ foreach ($pesananSaya as $p) {
                                     <span class="badge badge-warn">Sedang Disewa</span>
                                 <?php endif; ?>
                                 <div class="cell-sub" style="margin-top: 0.25rem;">
-                                    Bayar: <strong><?php echo e($trx['status_pembayaran'] ?? 'DP Dibayar'); ?></strong>
+                                    Bayar: <strong><?php echo e($statusBayar); ?></strong>
                                 </div>
                             </td>
                             <td>
                                 <div class="btn-group">
+                                    <?php if ($sisaBayar > 0 && in_array($trx['status'], ['Menunggu Konfirmasi', 'Disewa'], true)): ?>
+                                        <button
+                                            type="button"
+                                            class="btn <?php echo $statusBayar === 'Menunggu Verifikasi Lunas' ? 'btn-secondary' : 'btn-gold'; ?> btn-sm"
+                                            data-open-pelunasan
+                                            data-id="<?php echo (int) $trx['id']; ?>"
+                                            data-kode="<?php echo e($trx['kode_transaksi']); ?>"
+                                            data-baju="<?php echo e($trx['nama_baju']); ?>"
+                                            data-total="<?php echo (int) $trx['total_bayar']; ?>"
+                                            data-dp="<?php echo (int) ($trx['nominal_dp'] ?? 0); ?>"
+                                            data-sisa="<?php echo $sisaBayar; ?>"
+                                            data-denda-est="<?php echo $estDendaBerjalan; ?>"
+                                        >
+                                            <?php echo $statusBayar === 'Menunggu Verifikasi Lunas' ? 'Ubah Pelunasan' : 'Bayar Pelunasan'; ?>
+                                        </button>
+                                    <?php endif; ?>
                                     <a href="index.php?page=struk&amp;id=<?php echo (int) $trx['id']; ?>" class="btn btn-secondary btn-sm">Lihat Nota</a>
                                     <?php if ($trx['status'] === 'Disewa' && ($trx['status_pengiriman'] ?? '') === 'Dalam Pengiriman'): ?>
                                         <form method="post" action="controller/ctrl_transaksi.php">
@@ -144,7 +169,7 @@ foreach ($pesananSaya as $p) {
                                         </form>
                                     <?php endif; ?>
                                 </div>
-                                <?php if (!$buktiAda && in_array($trx['status'], ['Menunggu Konfirmasi', 'Disewa'], true)): ?>
+                                <?php if (!$buktiAda && $statusBayar !== 'Lunas' && in_array($trx['status'], ['Menunggu Konfirmasi', 'Disewa'], true)): ?>
                                     <form method="post" action="controller/ctrl_transaksi.php" enctype="multipart/form-data" class="inline-upload">
                                         <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
                                         <input type="hidden" name="aksi" value="upload_bukti_dp">
@@ -162,3 +187,72 @@ foreach ($pesananSaya as $p) {
         </div>
     <?php endif; ?>
 </section>
+
+<div id="pelunasan-modal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="lunas-modal-title">
+        <div class="modal-head">
+            <div>
+                <h2 id="lunas-modal-title">Pelunasan Sisa Pembayaran</h2>
+                <p class="surface-note">
+                    Kode <strong id="lunas-kode"></strong> (<span id="lunas-baju"></span>)
+                </p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-close-modal="pelunasan-modal" aria-label="Tutup dialog pelunasan">Tutup</button>
+        </div>
+
+        <form method="post" action="controller/ctrl_transaksi.php" enctype="multipart/form-data" class="form-stack" data-loading>
+            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
+            <input type="hidden" name="aksi" value="upload_bukti_pelunasan">
+            <input type="hidden" id="lunas-trx-id" name="transaksi_id" value="">
+
+            <div class="estimate-box" aria-live="polite">
+                <div class="estimate-row">
+                    <span>Total Tagihan Sewa</span>
+                    <span id="lunas-total" class="tabular">Rp 0</span>
+                </div>
+                <div class="estimate-row">
+                    <span>DP Sudah Dibayar</span>
+                    <span id="lunas-dp" class="tabular">Rp 0</span>
+                </div>
+                <div class="estimate-row estimate-total">
+                    <span>Sisa yang Harus Dilunasi</span>
+                    <span id="lunas-sisa" class="tabular">Rp 0</span>
+                </div>
+                <div id="lunas-denda-row" class="estimate-row" hidden>
+                    <span>Catatan Denda Berjalan</span>
+                    <span id="lunas-denda" class="tabular">Rp 0</span>
+                </div>
+            </div>
+
+            <div class="field">
+                <span class="field-label">Metode Pelunasan</span>
+                <div class="radio-group" role="radiogroup" aria-label="Pilih metode pelunasan">
+                    <label class="radio-option">
+                        <input type="radio" name="metode_pelunasan" value="Transfer Bank" checked>
+                        <span>Transfer Bank (BCA)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="metode_pelunasan" value="QRIS">
+                        <span>QRIS Studio</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="metode_pelunasan" value="Tunai di Studio / COD">
+                        <span>Tunai di Studio / COD</span>
+                    </label>
+                </div>
+                <span id="lunas-rek-hint" class="field-hint">Transfer sisa pembayaran ke BCA 7120-8891-00 a.n. Studio Wastra Nusantara.</span>
+            </div>
+
+            <div class="field">
+                <label for="lunas-bukti" id="lunas-bukti-label">Upload Bukti Pelunasan (Wajib, JPG/PNG/WEBP maks 2MB)</label>
+                <input id="lunas-bukti" name="bukti_pelunasan" type="file" accept="image/jpeg,image/png,image/webp" required class="input">
+                <span class="field-hint">Setelah dikirim, admin akan memverifikasi dan status pembayaran otomatis berubah menjadi Lunas.</span>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary" data-busy-text="Mengirim pelunasan...">Kirim Konfirmasi Pelunasan</button>
+                <button type="button" class="btn btn-secondary" data-close-modal="pelunasan-modal">Batal</button>
+            </div>
+        </form>
+    </div>
+</div>

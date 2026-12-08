@@ -12,7 +12,7 @@ $aksi = $_POST['aksi'] ?? '';
 
 if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
     setFlash('error', 'Token keamanan tidak valid. Muat ulang halaman lalu coba lagi.');
-    $customerActions = ['pesan_customer', 'batal_customer', 'upload_bukti_dp', 'terima_customer'];
+    $customerActions = ['pesan_customer', 'batal_customer', 'upload_bukti_dp', 'upload_bukti_pelunasan', 'terima_customer'];
     $fallback = in_array($aksi, $customerActions, true) ? 'beranda' : 'transaksi';
     header('Location: ../index.php?page=' . $fallback);
     exit;
@@ -111,6 +111,40 @@ if ($aksi === 'upload_bukti_dp') {
     }
     $hasil = simpanBuktiDpTransaksi($con, $id, (int) $_SESSION['user']['id'], $upload['path']);
     setFlash($hasil['ok'] ? 'success' : 'error', $hasil['ok'] ? 'Bukti transfer DP berhasil diunggah dan siap diverifikasi admin.' : $hasil['message']);
+    header('Location: ../index.php?page=pesanan_saya');
+    exit;
+}
+
+// Aksi khusus Customer: Ajukan pelunasan sisa bayar (Transfer/QRIS/Tunai)
+if ($aksi === 'upload_bukti_pelunasan') {
+    requireCustomer();
+    $id = (int) ($_POST['transaksi_id'] ?? 0);
+    $metodeInput = trim((string) ($_POST['metode_pelunasan'] ?? 'Transfer Bank'));
+    $allowedMetode = ['Transfer Bank', 'QRIS', 'Tunai di Studio / COD'];
+    $metodePelunasan = in_array($metodeInput, $allowedMetode, true) ? $metodeInput : 'Transfer Bank';
+
+    $upload = simpanUploadBuktiPelunasan($_FILES['bukti_pelunasan'] ?? null);
+    if (!$upload['ok']) {
+        setFlash('error', $upload['message']);
+        header('Location: ../index.php?page=pesanan_saya');
+        exit;
+    }
+
+    if ($metodePelunasan !== 'Tunai di Studio / COD' && $upload['path'] === null) {
+        setFlash('error', 'Unggah gambar bukti transfer atau QRIS terlebih dahulu untuk pelunasan non-tunai.');
+        header('Location: ../index.php?page=pesanan_saya');
+        exit;
+    }
+
+    $hasil = simpanBuktiPelunasanTransaksi($con, $id, (int) $_SESSION['user']['id'], $metodePelunasan, $upload['path']);
+    if ($hasil['ok']) {
+        $msg = $metodePelunasan === 'Tunai di Studio / COD'
+            ? 'Konfirmasi pelunasan tunai di studio / COD tercatat. Admin akan memverifikasi lunas saat pembayaran diterima.'
+            : 'Bukti pelunasan (' . $metodePelunasan . ') berhasil dikirim dan menunggu verifikasi lunas oleh admin.';
+        setFlash('success', $msg);
+    } else {
+        setFlash('error', $hasil['message']);
+    }
     header('Location: ../index.php?page=pesanan_saya');
     exit;
 }
