@@ -301,7 +301,6 @@
   var lunasSisa = document.getElementById('lunas-sisa');
   var lunasDendaRow = document.getElementById('lunas-denda-row');
   var lunasDenda = document.getElementById('lunas-denda');
-  var lunasRef = document.getElementById('lunas-ref');
   var lunasRekHint = document.getElementById('lunas-rek-hint');
 
   function updatePelunasanMetodeUI() {
@@ -310,13 +309,11 @@
     var metode = metodeEl ? metodeEl.value : 'Transfer BCA';
 
     if (metode === 'QRIS') {
-      lunasRekHint.textContent = 'Pindai QRIS Studio Wastra lalu masukkan kode transaksi atau kosongkan untuk kode otomatis.';
-    } else if (metode === 'E-Wallet') {
-      lunasRekHint.textContent = 'Kirim ke GoPay / OVO / DANA 0812-0000-0001 a.n. Studio Wastra Nusantara.';
-    } else if (metode === 'Tunai di Studio / COD') {
-      lunasRekHint.textContent = 'Siapkan uang pas saat pengambilan/pengembalian di studio atau saat kurir tiba.';
+      lunasRekHint.textContent = 'Pindai QRIS Studio Wastra Nusantara. Kode referensi lunas dibuat otomatis oleh sistem.';
+    } else if (metode === 'Tunai') {
+      lunasRekHint.textContent = 'Pembayaran tunai di studio atau saat kurir tiba. Status langsung dicatat Lunas.';
     } else {
-      lunasRekHint.textContent = 'Transfer sisa pembayaran ke BCA 7120-8891-00 a.n. Studio Wastra Nusantara.';
+      lunasRekHint.textContent = 'Transfer sisa pembayaran ke BCA 7120-8891-00 a.n. Studio Wastra Nusantara. Kode referensi lunas dibuat otomatis oleh sistem.';
     }
   }
 
@@ -329,7 +326,6 @@
       if (lunasTotal) lunasTotal.textContent = formatRupiah(btn.getAttribute('data-total') || 0);
       if (lunasDp) lunasDp.textContent = formatRupiah(btn.getAttribute('data-dp') || 0);
       if (lunasSisa) lunasSisa.textContent = formatRupiah(btn.getAttribute('data-sisa') || 0);
-      if (lunasRef) lunasRef.value = '';
 
       var dendaEst = Number(btn.getAttribute('data-denda-est') || 0);
       if (lunasDendaRow && lunasDenda) {

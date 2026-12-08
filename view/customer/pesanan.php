@@ -209,24 +209,14 @@ foreach ($pesananSaya as $p) {
                     </label>
                     <label class="radio-option">
                         <input type="radio" name="metode_pelunasan" value="QRIS">
-                        <span>QRIS Studio</span>
+                        <span>QRIS</span>
                     </label>
                     <label class="radio-option">
-                        <input type="radio" name="metode_pelunasan" value="E-Wallet">
-                        <span>E-Wallet</span>
-                    </label>
-                    <label class="radio-option">
-                        <input type="radio" name="metode_pelunasan" value="Tunai di Studio / COD">
-                        <span>Tunai / COD</span>
+                        <input type="radio" name="metode_pelunasan" value="Tunai">
+                        <span>Tunai</span>
                     </label>
                 </div>
-                <span id="lunas-rek-hint" class="field-hint">Transfer sisa pembayaran ke BCA 7120-8891-00 a.n. Studio Wastra Nusantara.</span>
-            </div>
-
-            <div class="field">
-                <label for="lunas-ref">No. Referensi / Berita Transfer (Opsional)</label>
-                <input id="lunas-ref" name="ref_pelunasan" type="text" maxlength="60" class="input" placeholder="Kosongkan untuk generate kode otomatis">
-                <span class="field-hint">Tanpa upload gambar; status pembayaran langsung berubah menjadi Lunas.</span>
+                <span id="lunas-rek-hint" class="field-hint">Transfer sisa pembayaran ke BCA 7120-8891-00 a.n. Studio Wastra Nusantara. Kode referensi lunas dibuat otomatis oleh sistem.</span>
             </div>
 
             <div class="btn-group">

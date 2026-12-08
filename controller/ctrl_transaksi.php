@@ -30,9 +30,9 @@ if ($aksi === 'pesan_customer') {
     $metodePengambilan = (($_POST['metode_pengambilan'] ?? 'Ambil di Tempat') === 'Dikirim') ? 'Dikirim' : 'Ambil di Tempat';
     $opsiBayar = (string) ($_POST['opsi_bayar'] ?? 'dp50');
     $metodeDpInput = trim((string) ($_POST['metode_dp'] ?? 'Transfer BCA'));
-    $allowedMetodeBayar = ['Transfer BCA', 'QRIS', 'E-Wallet', 'Tunai di Studio'];
+    $allowedMetodeBayar = ['Transfer BCA', 'QRIS', 'Tunai'];
     $metodeDp = in_array($metodeDpInput, $allowedMetodeBayar, true) ? $metodeDpInput : 'Transfer BCA';
-    $refDp = substr(trim((string) ($_POST['ref_dp'] ?? '')), 0, 60);
+    $refDp = '';
     $ukuranDipilih = trim((string) ($_POST['ukuran_dipilih'] ?? ''));
     $jumlahSewa = (int) ($_POST['jumlah_sewa'] ?? 1);
     $tglSewa = trim((string) ($_POST['tgl_sewa'] ?? date('Y-m-d')));
@@ -102,9 +102,9 @@ if ($aksi === 'lunasi_customer') {
     requireCustomer();
     $id = (int) ($_POST['transaksi_id'] ?? 0);
     $metodeInput = trim((string) ($_POST['metode_pelunasan'] ?? 'Transfer BCA'));
-    $allowedMetode = ['Transfer BCA', 'QRIS', 'E-Wallet', 'Tunai di Studio / COD'];
+    $allowedMetode = ['Transfer BCA', 'QRIS', 'Tunai'];
     $metodePelunasan = in_array($metodeInput, $allowedMetode, true) ? $metodeInput : 'Transfer BCA';
-    $refInput = substr(trim((string) ($_POST['ref_pelunasan'] ?? '')), 0, 60);
+    $refInput = '';
 
     $hasil = lunasiOlehCustomer($con, $id, (int) $_SESSION['user']['id'], $metodePelunasan, $refInput);
     if ($hasil['ok']) {

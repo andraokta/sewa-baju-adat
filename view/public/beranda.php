@@ -253,21 +253,14 @@
                     </div>
                 </div>
 
-                <div class="form-row-2">
-                    <div class="field">
-                        <label for="ord-metode-dp">Metode Pembayaran Awal</label>
-                        <select id="ord-metode-dp" name="metode_dp" class="select">
-                            <option value="Transfer BCA">Transfer Bank (BCA 7120-8891-00)</option>
-                            <option value="QRIS">QRIS Studio Wastra</option>
-                            <option value="E-Wallet">E-Wallet (GoPay / OVO / DANA)</option>
-                            <option value="Tunai di Studio">Tunai di Studio</option>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label for="ord-ref-dp">No. Referensi Transfer (Opsional)</label>
-                        <input id="ord-ref-dp" name="ref_dp" type="text" maxlength="60" class="input" placeholder="Kosongkan untuk kode otomatis">
-                        <span class="field-hint">Tanpa upload gambar; sistem mencatat kode referensi pembayaran otomatis.</span>
-                    </div>
+                <div class="field">
+                    <label for="ord-metode-dp">Metode Pembayaran Awal</label>
+                    <select id="ord-metode-dp" name="metode_dp" class="select">
+                        <option value="Transfer BCA">Transfer Bank (BCA 7120-8891-00)</option>
+                        <option value="QRIS">QRIS Studio Wastra</option>
+                        <option value="Tunai">Tunai di Studio</option>
+                    </select>
+                    <span class="field-hint">Kode referensi pembayaran dicatat otomatis oleh sistem tanpa perlu upload gambar.</span>
                 </div>
 
                 <div class="estimate-box" aria-live="polite">
