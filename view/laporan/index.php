@@ -5,6 +5,7 @@
         <p class="page-lead">Periode <?php echo e(formatTanggalIndo($dari)); ?> sampai <?php echo e(formatTanggalIndo($sampai)); ?> berdasarkan tanggal sewa tercatat.</p>
     </div>
     <div class="head-actions no-print">
+        <a href="index.php?page=laporan&amp;dari=<?php echo urlencode($dari); ?>&amp;sampai=<?php echo urlencode($sampai); ?>&amp;status=<?php echo urlencode($statusFilter); ?>&amp;export=csv" class="btn btn-secondary">Unduh CSV (Excel)</a>
         <button type="button" class="btn btn-primary" onclick="window.print()">Cetak Laporan</button>
     </div>
 </section>

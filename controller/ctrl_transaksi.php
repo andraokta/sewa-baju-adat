@@ -12,7 +12,8 @@ $aksi = $_POST['aksi'] ?? '';
 
 if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
     setFlash('error', 'Token keamanan tidak valid. Muat ulang halaman lalu coba lagi.');
-    $fallback = ($aksi === 'pesan_customer' || $aksi === 'batal_customer') ? 'beranda' : 'transaksi';
+    $customerActions = ['pesan_customer', 'batal_customer', 'upload_bukti_dp', 'terima_customer'];
+    $fallback = in_array($aksi, $customerActions, true) ? 'beranda' : 'transaksi';
     header('Location: ../index.php?page=' . $fallback);
     exit;
 }
@@ -60,6 +61,13 @@ if ($aksi === 'pesan_customer') {
     $nominalDp = $opsiBayar === 'lunas' ? $estimasiTagihan : (int) round($estimasiTagihan * 0.5);
     $userId = (int) $_SESSION['user']['id'];
 
+    $uploadBukti = simpanUploadBuktiDp($_FILES['bukti_dp'] ?? null);
+    if (!$uploadBukti['ok']) {
+        setFlash('error', $uploadBukti['message']);
+        header('Location: ../index.php?page=beranda&pesan=' . $bajuId);
+        exit;
+    }
+
     $hasil = buatTransaksiSewa($con, [
         'baju_id' => $bajuId,
         'customer_id' => $userId,
@@ -69,6 +77,7 @@ if ($aksi === 'pesan_customer') {
         'alamat_penyewa' => $alamatPenyewa,
         'metode_pengambilan' => $metodePengambilan,
         'nominal_dp' => $nominalDp,
+        'bukti_dp' => $uploadBukti['path'],
         'jumlah_sewa' => $jumlahSewa,
         'tgl_sewa' => $tglSewa,
         'tgl_rencana_kembali' => $tglRencanaKembali,
@@ -85,6 +94,32 @@ if ($aksi === 'pesan_customer') {
         setFlash('error', $hasil['message']);
         header('Location: ../index.php?page=beranda&pesan=' . $bajuId);
     }
+    exit;
+}
+
+// Aksi khusus Customer: Upload bukti transfer DP susulan
+if ($aksi === 'upload_bukti_dp') {
+    requireCustomer();
+    $id = (int) ($_POST['transaksi_id'] ?? 0);
+    $upload = simpanUploadBuktiDp($_FILES['bukti_dp'] ?? null);
+    if (!$upload['ok'] || $upload['path'] === null) {
+        setFlash('error', $upload['ok'] ? 'Pilih file gambar bukti transfer terlebih dahulu.' : $upload['message']);
+        header('Location: ../index.php?page=pesanan_saya');
+        exit;
+    }
+    $hasil = simpanBuktiDpTransaksi($con, $id, (int) $_SESSION['user']['id'], $upload['path']);
+    setFlash($hasil['ok'] ? 'success' : 'error', $hasil['ok'] ? 'Bukti transfer DP berhasil diunggah dan siap diverifikasi admin.' : $hasil['message']);
+    header('Location: ../index.php?page=pesanan_saya');
+    exit;
+}
+
+// Aksi khusus Customer: Konfirmasi pesanan sudah diterima
+if ($aksi === 'terima_customer') {
+    requireCustomer();
+    $id = (int) ($_POST['transaksi_id'] ?? 0);
+    $hasil = tandaiSudahDiterima($con, $id, (int) $_SESSION['user']['id']);
+    setFlash($hasil['ok'] ? 'success' : 'error', $hasil['ok'] ? 'Status penerimaan busana diperbarui menjadi Sudah Diterima.' : $hasil['message']);
+    header('Location: ../index.php?page=pesanan_saya');
     exit;
 }
 
@@ -179,6 +214,34 @@ if ($aksi === 'konfirmasi') {
     } else {
         setFlash('error', $hasil['message']);
     }
+    header('Location: ../index.php?page=transaksi');
+    exit;
+}
+
+if ($aksi === 'kirim_kurir') {
+    $id = (int) ($_POST['transaksi_id'] ?? 0);
+    $hasil = kirimPesananKurir($con, $id);
+    if ($hasil['ok']) {
+        setFlash('success', 'Busana ditandai Dalam Pengiriman dengan resi kurir ' . $hasil['resi'] . '.');
+    } else {
+        setFlash('error', $hasil['message']);
+    }
+    header('Location: ../index.php?page=transaksi');
+    exit;
+}
+
+if ($aksi === 'tandai_diterima') {
+    $id = (int) ($_POST['transaksi_id'] ?? 0);
+    $hasil = tandaiSudahDiterima($con, $id, null);
+    setFlash($hasil['ok'] ? 'success' : 'error', $hasil['ok'] ? 'Status serah terima diperbarui menjadi Sudah Diterima.' : $hasil['message']);
+    header('Location: ../index.php?page=transaksi');
+    exit;
+}
+
+if ($aksi === 'lunasi') {
+    $id = (int) ($_POST['transaksi_id'] ?? 0);
+    $hasil = lunasiPembayaran($con, $id);
+    setFlash($hasil['ok'] ? 'success' : 'error', $hasil['ok'] ? 'Sisa pembayaran transaksi telah ditandai Lunas.' : $hasil['message']);
     header('Location: ../index.php?page=transaksi');
     exit;
 }

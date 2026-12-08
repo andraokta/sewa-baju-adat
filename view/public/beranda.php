@@ -59,7 +59,7 @@
                     <div class="catalog-media">
                         <?php if ($gambarPath): ?>
                             <img
-                                src="<?php echo e($gambarPath); ?>"
+                                src="<?php echo e(assetUrl($gambarPath)); ?>"
                                 alt="Foto busana adat <?php echo e($baju['nama_baju']); ?> dari <?php echo e($baju['asal_daerah']); ?>"
                                 width="800"
                                 height="600"
@@ -137,6 +137,10 @@
 <?php if (isCustomer()): ?>
     <?php
     $autoOpen = $bajuDipilih && (int) $bajuDipilih['stok_tersedia'] > 0;
+    $initHarga = (int) ($bajuDipilih['harga_sewa'] ?? 0);
+    $initSewa = $initHarga * 2;
+    $initDp = (int) round($initSewa * 0.5);
+    $initSisa = $initSewa - $initDp;
     ?>
     <div id="customer-order-modal" class="modal-backdrop" <?php echo $autoOpen ? '' : 'hidden'; ?>>
         <div class="modal-dialog modal-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
@@ -151,7 +155,7 @@
                 <button type="button" class="btn btn-secondary btn-sm" data-close-modal="customer-order-modal" aria-label="Tutup formulir pemesanan">Tutup</button>
             </div>
 
-            <form method="post" action="controller/ctrl_transaksi.php" class="form-stack" data-loading>
+            <form method="post" action="controller/ctrl_transaksi.php" enctype="multipart/form-data" class="form-stack" data-loading>
                 <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
                 <input type="hidden" name="aksi" value="pesan_customer">
                 <input
@@ -238,10 +242,16 @@
                     </div>
                 </div>
 
+                <div class="field">
+                    <label for="ord-bukti">Upload Bukti Transfer DP (Opsional, JPG/PNG/WEBP maks 2MB)</label>
+                    <input id="ord-bukti" name="bukti_dp" type="file" accept="image/jpeg,image/png,image/webp" class="input">
+                    <span class="field-hint">Transfer ke BCA 7120-8891-00 a.n. Studio Wastra Nusantara (bisa disusulkan lewat menu Pesanan Saya).</span>
+                </div>
+
                 <div class="estimate-box" aria-live="polite">
                     <div class="estimate-row">
                         <span>Durasi &amp; Biaya Sewa</span>
-                        <span id="ord-est-sewa" class="tabular">Rp 0</span>
+                        <span id="ord-est-sewa" class="tabular">2 hari x 1 unit (<?php echo formatRupiah($initSewa); ?>)</span>
                     </div>
                     <div class="estimate-row">
                         <span>Biaya Pengiriman</span>
@@ -249,15 +259,15 @@
                     </div>
                     <div class="estimate-row">
                         <span>Total Tagihan</span>
-                        <span id="ord-est-total" class="tabular">Rp 0</span>
+                        <span id="ord-est-total" class="tabular"><?php echo formatRupiah($initSewa); ?></span>
                     </div>
                     <div class="estimate-row estimate-total">
                         <span id="ord-est-dp-label">Nominal DP (50%)</span>
-                        <span id="ord-est-dp" class="tabular">Rp 0</span>
+                        <span id="ord-est-dp" class="tabular"><?php echo formatRupiah($initDp); ?></span>
                     </div>
                     <div class="estimate-row">
                         <span>Sisa Bayar (Pelunasan)</span>
-                        <span id="ord-est-sisa" class="tabular">Rp 0</span>
+                        <span id="ord-est-sisa" class="tabular"><?php echo formatRupiah($initSisa); ?></span>
                     </div>
                 </div>
 

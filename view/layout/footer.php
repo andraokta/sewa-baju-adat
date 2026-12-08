@@ -7,6 +7,6 @@
     </div>
 </div>
 
-<script src="assets/js/app.js" defer></script>
+<script src="<?php echo e(assetUrl('assets/js/app.js')); ?>" defer></script>
 </body>
 </html>

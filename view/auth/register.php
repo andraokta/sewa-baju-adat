@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="<?php echo e(assetUrl('assets/css/style.css')); ?>">
 </head>
 <body>
 <main class="login-shell">
@@ -93,6 +93,6 @@
         </div>
     </section>
 </main>
-<script src="assets/js/app.js" defer></script>
+<script src="<?php echo e(assetUrl('assets/js/app.js')); ?>" defer></script>
 </body>
 </html>

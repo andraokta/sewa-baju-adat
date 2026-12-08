@@ -44,6 +44,13 @@ function e($value): string {
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
 
+function assetUrl(string $relativePath): string {
+    $clean = ltrim($relativePath, '/');
+    $full = dirname(__DIR__) . '/' . $clean;
+    $ver = file_exists($full) ? (string) filemtime($full) : '1';
+    return $clean . '?v=' . $ver;
+}
+
 function formatRupiah($angka): string {
     return 'Rp ' . number_format((int) $angka, 0, ',', '.');
 }
@@ -149,7 +156,7 @@ function hitungHariTerlambat(string $tglRencana, ?string $tglBanding = null): in
     return (int) floor(($aktual - $batas) / 86400);
 }
 
-function simpanUploadGambarBaju(?array $file): array {
+function simpanUploadGambar(?array $file, string $subFolder = 'baju', string $prefix = 'baju'): array {
     if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return ['ok' => true, 'path' => null];
     }
@@ -179,17 +186,26 @@ function simpanUploadGambarBaju(?array $file): array {
         return ['ok' => false, 'message' => 'Format gambar harus JPG, PNG, atau WEBP.'];
     }
 
-    $uploadDir = dirname(__DIR__) . '/assets/uploads/baju';
+    $safeFolder = preg_replace('/[^a-z0-9_-]/', '', strtolower($subFolder)) ?: 'baju';
+    $uploadDir = dirname(__DIR__) . '/assets/uploads/' . $safeFolder;
     if (!is_dir($uploadDir)) {
         @mkdir($uploadDir, 0755, true);
     }
 
-    $filename = 'baju-' . date('YmdHis') . '-' . bin2hex(random_bytes(4)) . '.' . $allowed[$mime];
+    $filename = $prefix . '-' . date('YmdHis') . '-' . bin2hex(random_bytes(4)) . '.' . $allowed[$mime];
     $destPath = $uploadDir . '/' . $filename;
 
     if (!move_uploaded_file($tmpPath, $destPath)) {
         return ['ok' => false, 'message' => 'Gagal menyimpan file gambar ke server.'];
     }
 
-    return ['ok' => true, 'path' => 'assets/uploads/baju/' . $filename];
+    return ['ok' => true, 'path' => 'assets/uploads/' . $safeFolder . '/' . $filename];
+}
+
+function simpanUploadGambarBaju(?array $file): array {
+    return simpanUploadGambar($file, 'baju', 'baju');
+}
+
+function simpanUploadBuktiDp(?array $file): array {
+    return simpanUploadGambar($file, 'bukti', 'dp');
 }

@@ -126,6 +126,38 @@ switch ($page) {
             $sampai = date('Y-m-t');
         }
         $laporanRows = ambilLaporanTransaksi($con, $dari, $sampai, $statusFilter);
+        if (($_GET['export'] ?? '') === 'csv') {
+            header('Content-Type: text/csv; charset=UTF-8');
+            header('Content-Disposition: attachment; filename="laporan-wastra-' . $dari . '-sd-' . $sampai . '.csv"');
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Kode Transaksi', 'Tanggal Sewa', 'Rencana Kembali', 'Nama Penyewa', 'No HP', 'Metode Pengambilan', 'No Resi', 'Baju Adat', 'Jumlah', 'Lama (Hari)', 'Biaya Sewa', 'Ongkir', 'Denda', 'Total Tagihan', 'DP Dibayar', 'Sisa Bayar', 'Status Bayar', 'Status Sewa']);
+            foreach ($laporanRows as $r) {
+                fputcsv($out, [
+                    $r['kode_transaksi'],
+                    $r['tgl_sewa'],
+                    $r['tgl_rencana_kembali'],
+                    $r['nama_penyewa'],
+                    $r['no_hp'],
+                    $r['metode_pengambilan'] ?? 'Ambil di Tempat',
+                    $r['no_resi'] ?? '-',
+                    $r['nama_baju'],
+                    (int) $r['jumlah_sewa'],
+                    (int) $r['lama_sewa'],
+                    (int) $r['total_biaya_sewa'],
+                    (int) ($r['ongkir'] ?? 0),
+                    (int) $r['total_denda'],
+                    (int) $r['total_bayar'],
+                    (int) ($r['nominal_dp'] ?? 0),
+                    (int) ($r['sisa_bayar'] ?? 0),
+                    $r['status_pembayaran'] ?? 'DP Dibayar',
+                    $r['status'],
+                ]);
+            }
+            fclose($out);
+            mysqli_close($con);
+            exit;
+        }
         $totalSewaLaporan = 0;
         $totalDendaLaporan = 0;
         $totalBayarLaporan = 0;

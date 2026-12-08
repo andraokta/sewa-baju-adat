@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="<?php echo e(assetUrl('assets/css/style.css')); ?>">
 </head>
 <body>
 <main class="struk-page">
@@ -45,7 +45,13 @@
                 <dt>No. Identitas (Jaminan)</dt>
                 <dd><?php echo e($trx['no_identitas']); ?></dd>
                 <dt>Metode Pengambilan</dt>
-                <dd><strong><?php echo e($trx['metode_pengambilan'] ?? 'Ambil di Tempat'); ?></strong></dd>
+                <dd>
+                    <strong><?php echo e($trx['metode_pengambilan'] ?? 'Ambil di Tempat'); ?></strong>
+                    (<?php echo e($trx['status_pengiriman'] ?? 'Menunggu'); ?>)
+                    <?php if (!empty($trx['no_resi'])): ?>
+                        <br><span class="code-chip">Resi: <?php echo e($trx['no_resi']); ?></span>
+                    <?php endif; ?>
+                </dd>
                 <dt>Alamat Penyewa / Pengiriman</dt>
                 <dd><?php echo e($trx['alamat_penyewa'] ?: '-'); ?></dd>
             </dl>

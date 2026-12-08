@@ -149,7 +149,7 @@
                                 <div class="media-cell">
                                     <?php if ($thumbPath): ?>
                                         <img
-                                            src="<?php echo e($thumbPath); ?>"
+                                            src="<?php echo e(assetUrl($thumbPath)); ?>"
                                             alt="Foto <?php echo e($baju['nama_baju']); ?>"
                                             width="64"
                                             height="48"
