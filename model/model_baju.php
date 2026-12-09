@@ -42,7 +42,7 @@ function ambilBajuTersedia(mysqli $con): array {
     return $res ? mysqli_fetch_all($res, MYSQLI_ASSOC) : [];
 }
 
-function ambilBajuById(mysqli $con, int $id): ?array {
+function ambilBajuById(mysqli $con, int $id) {
     $stmt = mysqli_prepare($con, 'SELECT * FROM baju_adat WHERE id = ? LIMIT 1');
     if (!$stmt) {
         return null;
@@ -55,7 +55,7 @@ function ambilBajuById(mysqli $con, int $id): ?array {
     return $row ?: null;
 }
 
-function ambilBajuByKode(mysqli $con, string $kode): ?array {
+function ambilBajuByKode(mysqli $con, string $kode) {
     $stmt = mysqli_prepare($con, 'SELECT * FROM baju_adat WHERE kode_baju = ? LIMIT 1');
     if (!$stmt) {
         return null;

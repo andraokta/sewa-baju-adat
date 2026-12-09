@@ -1,5 +1,5 @@
 <?php
-function ambilUserByUsername(mysqli $con, string $username): ?array {
+function ambilUserByUsername(mysqli $con, string $username) {
     $stmt = mysqli_prepare(
         $con,
         'SELECT id, username, password_hash, nama_lengkap, peran, no_hp, no_identitas, alamat

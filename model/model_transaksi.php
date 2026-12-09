@@ -61,7 +61,7 @@ function ambilTransaksiByCustomer(mysqli $con, int $customerId): array {
     return $rows;
 }
 
-function ambilTransaksiById(mysqli $con, int $id): ?array {
+function ambilTransaksiById(mysqli $con, int $id) {
     $stmt = mysqli_prepare(
         $con,
         'SELECT t.*, b.kode_baju, b.nama_baju, b.asal_daerah, b.kategori, b.ukuran
@@ -282,71 +282,7 @@ function lunasiOlehCustomer(mysqli $con, int $transaksiId, int $customerId, stri
     return ['ok' => true, 'ref' => $refFinal];
 }
 
-function kirimPesananKurir(mysqli $con, int $transaksiId): array {
-    $resi = sprintf('KRR-%s-%03d', date('Ymd'), $transaksiId);
-    $stmt = mysqli_prepare(
-        $con,
-        'UPDATE transaksi_sewa
-         SET status_pengiriman = "Dalam Pengiriman", no_resi = ?
-         WHERE id = ? AND status = "Disewa" AND metode_pengambilan = "Dikirim"'
-    );
-    if (!$stmt) {
-        return ['ok' => false, 'message' => 'Gagal memperbarui status pengiriman.'];
-    }
-    mysqli_stmt_bind_param($stmt, 'si', $resi, $transaksiId);
-    mysqli_stmt_execute($stmt);
-    $affected = mysqli_stmt_affected_rows($stmt);
-    mysqli_stmt_close($stmt);
-    if ($affected < 1) {
-        return ['ok' => false, 'message' => 'Pesanan tidak dapat dikirim (pastikan status Disewa & metode Dikirim).'];
-    }
-    return ['ok' => true, 'resi' => $resi];
-}
-
-function tandaiSudahDiterima(mysqli $con, int $transaksiId, ?int $customerIdFilter = null): array {
-    $sql = 'UPDATE transaksi_sewa SET status_pengiriman = "Sudah Diterima" WHERE id = ? AND status = "Disewa"';
-    if ($customerIdFilter !== null) {
-        $sql .= ' AND customer_id = ?';
-    }
-    $stmt = mysqli_prepare($con, $sql);
-    if (!$stmt) {
-        return ['ok' => false, 'message' => 'Gagal memperbarui status penerimaan.'];
-    }
-    if ($customerIdFilter !== null) {
-        mysqli_stmt_bind_param($stmt, 'ii', $transaksiId, $customerIdFilter);
-    } else {
-        mysqli_stmt_bind_param($stmt, 'i', $transaksiId);
-    }
-    mysqli_stmt_execute($stmt);
-    $affected = mysqli_stmt_affected_rows($stmt);
-    mysqli_stmt_close($stmt);
-    if ($affected < 1) {
-        return ['ok' => false, 'message' => 'Pesanan tidak ditemukan atau belum berstatus Disewa.'];
-    }
-    return ['ok' => true];
-}
-
-function lunasiPembayaran(mysqli $con, int $transaksiId): array {
-    $stmt = mysqli_prepare(
-        $con,
-        'UPDATE transaksi_sewa
-         SET nominal_dp = total_bayar, sisa_bayar = 0, status_pembayaran = "Lunas"
-         WHERE id = ? AND status IN ("Menunggu Konfirmasi", "Disewa") AND sisa_bayar > 0'
-    );
-    if (!$stmt) {
-        return ['ok' => false, 'message' => 'Gagal memperbarui status pelunasan.'];
-    }
-    mysqli_stmt_bind_param($stmt, 'i', $transaksiId);
-    mysqli_stmt_execute($stmt);
-    $affected = mysqli_stmt_affected_rows($stmt);
-    mysqli_stmt_close($stmt);
-    if ($affected < 1) {
-        return ['ok' => false, 'message' => 'Transaksi sudah lunas atau tidak ditemukan.'];
-    }
-    return ['ok' => true];
-}
-
-function batalkanPesanan(mysqli $con, int $transaksiId, ?int $customerIdFilter = null): array {
+function batalkanPesanan(mysqli $con, int $transaksiId, $customerIdFilter = null): array {
     mysqli_begin_transaction($con);
     try {
         $stmtLock = mysqli_prepare($con, 'SELECT id, kode_transaksi, baju_id, customer_id, jumlah_sewa, status FROM transaksi_sewa WHERE id = ? FOR UPDATE');

@@ -131,7 +131,7 @@ switch ($page) {
             header('Content-Disposition: attachment; filename="laporan-wastra-' . $dari . '-sd-' . $sampai . '.csv"');
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Kode Transaksi', 'Tanggal Sewa', 'Rencana Kembali', 'Nama Penyewa', 'No HP', 'Metode Pengambilan', 'No Resi', 'Baju Adat', 'Ukuran', 'Jumlah', 'Lama (Hari)', 'Biaya Sewa', 'Ongkir', 'Denda', 'Total Tagihan', 'DP Dibayar', 'Sisa Bayar', 'Status Bayar', 'Status Sewa']);
+            fputcsv($out, ['Kode Transaksi', 'Tanggal Sewa', 'Rencana Kembali', 'Nama Penyewa', 'No HP', 'Metode Pengambilan', 'No Resi', 'Baju Adat', 'Ukuran', 'Jumlah', 'Lama (Hari)', 'Biaya Sewa', 'Ongkir', 'Denda', 'Total Tagihan', 'DP Dibayar', 'Sisa Bayar', 'Status Bayar', 'Status Sewa'], ',', '"', '\\');
             foreach ($laporanRows as $r) {
                 fputcsv($out, [
                     $r['kode_transaksi'],
@@ -153,7 +153,7 @@ switch ($page) {
                     (int) ($r['sisa_bayar'] ?? 0),
                     $r['status_pembayaran'] ?? 'DP Dibayar',
                     $r['status'],
-                ]);
+                ], ',', '"', '\\');
             }
             fclose($out);
             mysqli_close($con);

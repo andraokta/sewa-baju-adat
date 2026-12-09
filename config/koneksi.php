@@ -55,7 +55,7 @@ function formatRupiah($angka): string {
     return 'Rp ' . number_format((int) $angka, 0, ',', '.');
 }
 
-function formatTanggalIndo(?string $tanggal): string {
+function formatTanggalIndo($tanggal = null): string {
     if (!$tanggal) {
         return '-';
     }
@@ -77,20 +77,20 @@ function getCsrfToken(): string {
     return $_SESSION['csrf_token'];
 }
 
-function verifyCsrfToken(?string $token): bool {
+function verifyCsrfToken($token): bool {
     return is_string($token)
         && isset($_SESSION['csrf_token'])
         && hash_equals($_SESSION['csrf_token'], $token);
 }
 
-function setFlash(string $type, string $message): void {
+function setFlash(string $type, string $message) {
     $_SESSION['flash'] = [
         'type' => $type,
         'message' => $message
     ];
 }
 
-function getFlash(): ?array {
+function getFlash() {
     if (!isset($_SESSION['flash'])) {
         return null;
     }
@@ -111,7 +111,7 @@ function isCustomer(): bool {
     return isLoggedIn() && (($_SESSION['user']['peran'] ?? '') === 'Customer');
 }
 
-function requireLogin(): void {
+function requireLogin() {
     if (!isLoggedIn()) {
         setFlash('error', 'Silakan masuk terlebih dahulu untuk melanjutkan.');
         header('Location: index.php?page=login');
@@ -119,7 +119,7 @@ function requireLogin(): void {
     }
 }
 
-function requireAdmin(): void {
+function requireAdmin() {
     if (!isLoggedIn()) {
         setFlash('error', 'Silakan masuk dengan akun Admin untuk mengakses panel pengelolaan.');
         header('Location: index.php?page=login');
@@ -132,7 +132,7 @@ function requireAdmin(): void {
     }
 }
 
-function requireCustomer(): void {
+function requireCustomer() {
     if (!isLoggedIn()) {
         setFlash('error', 'Silakan masuk atau daftar sebagai penyewa untuk memesan baju adat.');
         header('Location: index.php?page=login');
@@ -147,7 +147,7 @@ function requireCustomer(): void {
 
 define('ONGKIR_KIRIM', 25000);
 
-function parseDaftarUkuran(?string $ukuranBaju): array {
+function parseDaftarUkuran($ukuranBaju = null): array {
     $raw = trim((string) ($ukuranBaju ?? ''));
     if ($raw === '') {
         return ['All Size'];
@@ -165,7 +165,7 @@ function parseDaftarUkuran(?string $ukuranBaju): array {
     return empty($opsi) ? ['All Size'] : $opsi;
 }
 
-function hitungHariTerlambat(string $tglRencana, ?string $tglBanding = null): int {
+function hitungHariTerlambat(string $tglRencana, $tglBanding = null): int {
     $batas = strtotime($tglRencana);
     $aktual = strtotime($tglBanding ?: date('Y-m-d'));
     if ($batas === false || $aktual === false || $aktual <= $batas) {
@@ -174,8 +174,8 @@ function hitungHariTerlambat(string $tglRencana, ?string $tglBanding = null): in
     return (int) floor(($aktual - $batas) / 86400);
 }
 
-function simpanUploadGambar(?array $file, string $subFolder = 'baju', string $prefix = 'baju'): array {
-    if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+function simpanUploadGambar($file, string $subFolder = 'baju', string $prefix = 'baju'): array {
+    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return ['ok' => true, 'path' => null];
     }
 
@@ -192,8 +192,14 @@ function simpanUploadGambar(?array $file, string $subFolder = 'baju', string $pr
         return ['ok' => false, 'message' => 'File unggahan tidak valid.'];
     }
 
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = $finfo->file($tmpPath);
+    $mime = '';
+    if (class_exists('finfo')) {
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = (string) $finfo->file($tmpPath);
+    } elseif (function_exists('getimagesize')) {
+        $info = @getimagesize($tmpPath);
+        $mime = is_array($info) && isset($info['mime']) ? (string) $info['mime'] : '';
+    }
     $allowed = [
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
@@ -220,7 +226,7 @@ function simpanUploadGambar(?array $file, string $subFolder = 'baju', string $pr
     return ['ok' => true, 'path' => 'assets/uploads/' . $safeFolder . '/' . $filename];
 }
 
-function simpanUploadGambarBaju(?array $file): array {
+function simpanUploadGambarBaju($file): array {
     return simpanUploadGambar($file, 'baju', 'baju');
 }
 
