@@ -5,12 +5,94 @@
         <p class="page-lead">Kelola seluruh koleksi busana adat Nusantara beserta foto katalog, stok, dan tarif harian.</p>
     </div>
     <div class="head-actions">
-        <?php if ($bajuEdit): ?>
-            <a href="index.php?page=katalog" class="btn btn-secondary">Batal Ubah</a>
+        <?php if ($bajuEdit || $showTambahBaju): ?>
+            <a href="index.php?page=katalog" class="btn btn-secondary">Tutup Formulir</a>
         <?php endif; ?>
-        <button type="button" class="btn btn-primary" data-open-modal="katalog-modal">Tambah Baju Adat</button>
+        <a href="index.php?page=katalog&amp;tambah=1#form-tambah" class="btn btn-primary">Tambah Baju Adat</a>
     </div>
 </section>
+
+<?php if ($showTambahBaju): ?>
+    <section id="form-tambah" class="surface surface-elevated" style="margin-bottom: 1.5rem;" aria-label="Formulir tambah baju adat">
+        <div class="surface-head">
+            <div>
+                <h2>Tambah Baju Adat Baru</h2>
+                <p class="surface-note">Kosongkan kolom kode untuk generate otomatis dari asal daerah dan nama baju.</p>
+            </div>
+            <a href="index.php?page=katalog" class="btn btn-secondary btn-sm">Tutup</a>
+        </div>
+
+        <form method="post" action="controller/ctrl_baju.php" enctype="multipart/form-data" class="form-stack">
+            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
+            <input type="hidden" name="aksi" value="tambah">
+
+            <div class="form-row-2">
+                <div class="field">
+                    <label for="kode_baju">Kode Baju (Opsional)</label>
+                    <input id="kode_baju" name="kode_baju" type="text" class="input" placeholder="Otomatis, misal JT-KK-09">
+                </div>
+                <div class="field">
+                    <label for="nama_baju">Nama Baju Adat</label>
+                    <input id="nama_baju" name="nama_baju" type="text" class="input" required placeholder="Contoh: Kebaya Kutubaru Solo">
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="field">
+                    <label for="asal_daerah">Asal Daerah</label>
+                    <input id="asal_daerah" name="asal_daerah" type="text" class="input" required placeholder="Contoh: Jawa Tengah">
+                </div>
+                <div class="field">
+                    <label for="ukuran">Ukuran Tersedia</label>
+                    <input id="ukuran" name="ukuran" type="text" maxlength="40" class="input" required value="S / M / L / XL" placeholder="S / M / L / XL atau All Size">
+                    <span class="field-hint">Pisahkan dengan / untuk pilihan ukuran saat sewa.</span>
+                </div>
+            </div>
+
+            <div class="field">
+                <span class="field-label">Kategori Busana</span>
+                <div class="radio-group" role="radiogroup" aria-label="Kategori busana">
+                    <?php foreach (['Wanita', 'Pria', 'Pasangan', 'Anak'] as $kat): ?>
+                        <label class="radio-option">
+                            <input type="radio" name="kategori" value="<?php echo e($kat); ?>" <?php echo $kat === 'Wanita' ? 'checked' : ''; ?>>
+                            <span><?php echo e($kat); ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <div class="form-row-3">
+                <div class="field">
+                    <label for="stok_total">Stok Total (Unit)</label>
+                    <input id="stok_total" name="stok_total" type="number" min="1" class="input tabular" required value="1">
+                </div>
+                <div class="field">
+                    <label for="harga_sewa">Tarif / Hari (Rp)</label>
+                    <input id="harga_sewa" name="harga_sewa" type="number" min="1000" step="1000" class="input tabular" required value="150000">
+                </div>
+                <div class="field">
+                    <label for="denda_per_hari">Denda / Hari (Rp)</label>
+                    <input id="denda_per_hari" name="denda_per_hari" type="number" min="0" step="1000" class="input tabular" required value="30000">
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="gambar_baru">Foto Baju Adat (JPG/PNG/WEBP, maks 2MB)</label>
+                <input id="gambar_baru" name="gambar" type="file" accept="image/jpeg,image/png,image/webp" class="input">
+            </div>
+
+            <div class="field">
+                <label for="deskripsi">Kelengkapan &amp; Catatan</label>
+                <textarea id="deskripsi" name="deskripsi" class="textarea" placeholder="Tulis kelengkapan aksesori, bahan, atau catatan perawatan."></textarea>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">Simpan Baju Adat</button>
+                <a href="index.php?page=katalog" class="btn btn-secondary">Batal</a>
+            </div>
+        </form>
+    </section>
+<?php endif; ?>
 
 <?php if ($bajuEdit): ?>
     <section class="surface surface-elevated" style="margin-bottom: 1.5rem;" aria-label="Formulir ubah baju adat">
@@ -22,7 +104,7 @@
             <a href="index.php?page=katalog" class="btn btn-secondary btn-sm">Tutup Form Ubah</a>
         </div>
 
-        <form method="post" action="controller/ctrl_baju.php" enctype="multipart/form-data" class="form-stack" data-loading>
+        <form method="post" action="controller/ctrl_baju.php" enctype="multipart/form-data" class="form-stack">
             <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
             <input type="hidden" name="aksi" value="ubah">
             <input type="hidden" name="id" value="<?php echo (int) $bajuEdit['id']; ?>">
@@ -86,7 +168,7 @@
             </div>
 
             <div class="btn-group">
-                <button type="submit" class="btn btn-primary" data-busy-text="Menyimpan perubahan...">Simpan Perubahan</button>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
                 <a href="index.php?page=katalog" class="btn btn-secondary">Batal</a>
             </div>
         </form>
@@ -187,7 +269,7 @@
                             <td>
                                 <div class="btn-group">
                                     <a href="index.php?page=katalog&amp;edit=<?php echo (int) $baju['id']; ?>" class="btn btn-secondary btn-sm">Ubah</a>
-                                    <form method="post" action="controller/ctrl_baju.php" data-confirm="Hapus baju adat <?php echo e($baju['nama_baju']); ?> dari katalog?">
+                                    <form method="post" action="controller/ctrl_baju.php">
                                         <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
                                         <input type="hidden" name="aksi" value="hapus">
                                         <input type="hidden" name="id" value="<?php echo (int) $baju['id']; ?>">
@@ -202,85 +284,3 @@
         </div>
     <?php endif; ?>
 </section>
-
-<div id="katalog-modal" class="modal-backdrop" hidden>
-    <div class="modal-dialog modal-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="katalog-modal-title">
-        <div class="modal-head">
-            <div>
-                <h2 id="katalog-modal-title">Tambah Baju Adat Baru</h2>
-                <p class="surface-note">Kosongkan kolom kode untuk generate otomatis dari asal daerah dan nama baju.</p>
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm" data-close-modal="katalog-modal" aria-label="Tutup formulir tambah baju">Tutup</button>
-        </div>
-
-        <form method="post" action="controller/ctrl_baju.php" enctype="multipart/form-data" class="form-stack" data-loading>
-            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
-            <input type="hidden" name="aksi" value="tambah">
-
-            <div class="form-row-2">
-                <div class="field">
-                    <label for="kode_baju">Kode Baju (Opsional)</label>
-                    <input id="kode_baju" name="kode_baju" type="text" class="input" placeholder="Otomatis, misal JT-KK-09">
-                </div>
-                <div class="field">
-                    <label for="nama_baju">Nama Baju Adat</label>
-                    <input id="nama_baju" name="nama_baju" type="text" class="input" required placeholder="Contoh: Kebaya Kutubaru Solo">
-                </div>
-            </div>
-
-            <div class="form-row-2">
-                <div class="field">
-                    <label for="asal_daerah">Asal Daerah</label>
-                    <input id="asal_daerah" name="asal_daerah" type="text" class="input" required placeholder="Contoh: Jawa Tengah">
-                </div>
-                <div class="field">
-                    <label for="ukuran">Ukuran Tersedia</label>
-                    <input id="ukuran" name="ukuran" type="text" maxlength="40" class="input" required value="S / M / L / XL" placeholder="S / M / L / XL atau All Size">
-                    <span class="field-hint">Pisahkan dengan / untuk pilihan ukuran saat sewa.</span>
-                </div>
-            </div>
-
-            <div class="field">
-                <span class="field-label">Kategori Busana</span>
-                <div class="radio-group" role="radiogroup" aria-label="Kategori busana">
-                    <?php foreach (['Wanita', 'Pria', 'Pasangan', 'Anak'] as $kat): ?>
-                        <label class="radio-option">
-                            <input type="radio" name="kategori" value="<?php echo e($kat); ?>" <?php echo $kat === 'Wanita' ? 'checked' : ''; ?>>
-                            <span><?php echo e($kat); ?></span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <div class="form-row-3">
-                <div class="field">
-                    <label for="stok_total">Stok Total (Unit)</label>
-                    <input id="stok_total" name="stok_total" type="number" min="1" class="input tabular" required value="1">
-                </div>
-                <div class="field">
-                    <label for="harga_sewa">Tarif / Hari (Rp)</label>
-                    <input id="harga_sewa" name="harga_sewa" type="number" min="1000" step="1000" class="input tabular" required value="150000">
-                </div>
-                <div class="field">
-                    <label for="denda_per_hari">Denda / Hari (Rp)</label>
-                    <input id="denda_per_hari" name="denda_per_hari" type="number" min="0" step="1000" class="input tabular" required value="30000">
-                </div>
-            </div>
-
-            <div class="field">
-                <label for="gambar_baru">Foto Baju Adat (JPG/PNG/WEBP, maks 2MB)</label>
-                <input id="gambar_baru" name="gambar" type="file" accept="image/jpeg,image/png,image/webp" class="input">
-            </div>
-
-            <div class="field">
-                <label for="deskripsi">Kelengkapan &amp; Catatan</label>
-                <textarea id="deskripsi" name="deskripsi" class="textarea" placeholder="Tulis kelengkapan aksesori, bahan, atau catatan perawatan."></textarea>
-            </div>
-
-            <div class="btn-group">
-                <button type="submit" class="btn btn-primary" data-busy-text="Menyimpan data...">Simpan Baju Adat</button>
-                <button type="button" class="btn btn-secondary" data-close-modal="katalog-modal">Batal</button>
-            </div>
-        </form>
-    </div>
-</div>

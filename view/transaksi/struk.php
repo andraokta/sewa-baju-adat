@@ -11,11 +11,11 @@
 </head>
 <body>
 <main class="struk-page">
-    <div class="btn-group no-print" style="margin-bottom: 1rem;">
+    <div class="btn-group no-print" style="margin-bottom: 1rem; align-items: center;">
         <a href="index.php?page=<?php echo isAdmin() ? 'transaksi' : 'pesanan_saya'; ?>" class="btn btn-secondary">
             <?php echo isAdmin() ? 'Kembali ke Transaksi' : 'Kembali ke Pesanan Saya'; ?>
         </a>
-        <button type="button" class="btn btn-primary" onclick="window.print()">Cetak Nota</button>
+        <span class="badge badge-muted">Tekan Ctrl + P di browser untuk mencetak nota</span>
     </div>
 
     <article class="struk-card">

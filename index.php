@@ -42,6 +42,16 @@ switch ($page) {
     case 'pesanan_saya':
         $pageTitle = 'Pesanan Saya | Wastra';
         $pesananSaya = ambilTransaksiByCustomer($con, (int) $_SESSION['user']['id']);
+        $lunasiId = isset($_GET['lunasi']) ? (int) $_GET['lunasi'] : 0;
+        $trxLunasi = $lunasiId > 0 ? ambilTransaksiById($con, $lunasiId) : null;
+        if (
+            !$trxLunasi
+            || (int) ($trxLunasi['customer_id'] ?? 0) !== (int) $_SESSION['user']['id']
+            || (int) ($trxLunasi['sisa_bayar'] ?? 0) <= 0
+            || !in_array($trxLunasi['status'], ['Menunggu Konfirmasi', 'Disewa'], true)
+        ) {
+            $trxLunasi = null;
+        }
         require __DIR__ . '/view/layout/public_header.php';
         require __DIR__ . '/view/customer/pesanan.php';
         require __DIR__ . '/view/layout/public_footer.php';
@@ -75,6 +85,7 @@ switch ($page) {
         $pageTitle = 'Katalog Baju Adat | Wastra';
         $keyword = trim((string) ($_GET['q'] ?? ''));
         $filterKategori = trim((string) ($_GET['kategori'] ?? ''));
+        $showTambahBaju = isset($_GET['tambah']) && $_GET['tambah'] === '1';
         $editId = isset($_GET['edit']) ? (int) $_GET['edit'] : 0;
         $bajuEdit = $editId > 0 ? ambilBajuById($con, $editId) : null;
         if ($editId > 0 && !$bajuEdit) {
@@ -90,6 +101,16 @@ switch ($page) {
         $pageTitle = 'Transaksi Penyewaan | Wastra';
         $statusFilter = trim((string) ($_GET['status'] ?? ''));
         $keyword = trim((string) ($_GET['q'] ?? ''));
+        $showTambahSewa = isset($_GET['tambah']) && $_GET['tambah'] === '1';
+        $kembaliId = isset($_GET['kembali']) ? (int) $_GET['kembali'] : 0;
+        $trxKembali = $kembaliId > 0 ? ambilTransaksiById($con, $kembaliId) : null;
+        if (!$trxKembali || $trxKembali['status'] !== 'Disewa') {
+            $trxKembali = null;
+        }
+        $tglKembaliPreview = trim((string) ($_GET['tgl_kembali'] ?? date('Y-m-d')));
+        if (strtotime($tglKembaliPreview) === false) {
+            $tglKembaliPreview = date('Y-m-d');
+        }
         $bajuTersedia = ambilBajuTersedia($con);
         $daftarTransaksi = ambilSemuaTransaksi($con, $statusFilter, $keyword);
         require __DIR__ . '/view/layout/header.php';

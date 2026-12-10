@@ -1391,8 +1391,13 @@ table.data-table tbody tr:hover {
     transition: transform 0.2s ease;
   }
 
-  .sidebar.is-open {
+  .sidebar.is-open,
+  .nav-toggle-check:checked ~ .sidebar {
     transform: translateX(0);
+  }
+
+  .nav-toggle-check:checked ~ .sidebar-backdrop {
+    display: block;
   }
 
   .ledger-strip {
@@ -1452,7 +1457,8 @@ table.data-table tbody tr:hover {
     border-top: 1px solid rgba(229, 207, 167, 0.25);
   }
 
-  .topbar-nav.is-open {
+  .topbar-nav.is-open,
+  .pub-toggle-check:checked ~ .topbar-nav {
     display: flex;
   }
 

@@ -5,11 +5,194 @@
         <p class="page-lead">Alur ringkas 3 langkah: Setujui pesanan (resi kurir dibuat otomatis), pantau masa sewa, lalu klik Selesai / Kembali untuk hitung denda &amp; pelunasan.</p>
     </div>
     <div class="head-actions">
-        <button type="button" class="btn btn-primary" data-open-modal="sewa-modal" <?php echo empty($bajuTersedia) ? 'disabled' : ''; ?>>
-            Catat Penyewaan Baru
-        </button>
+        <?php if ($showTambahSewa || $trxKembali): ?>
+            <a href="index.php?page=transaksi" class="btn btn-secondary">Tutup Formulir</a>
+        <?php endif; ?>
+        <?php if (!empty($bajuTersedia)): ?>
+            <a href="index.php?page=transaksi&amp;tambah=1#form-sewa" class="btn btn-primary">Catat Penyewaan Baru</a>
+        <?php else: ?>
+            <span class="btn btn-secondary" aria-disabled="true">Stok Kosong</span>
+        <?php endif; ?>
     </div>
 </section>
+
+<?php if ($showTambahSewa && !empty($bajuTersedia)): ?>
+    <section id="form-sewa" class="surface surface-elevated" style="margin-bottom: 1.5rem;" aria-labelledby="sewa-form-title">
+        <div class="surface-head">
+            <div>
+                <h2 id="sewa-form-title">Catat Penyewaan Baru</h2>
+                <p class="surface-note">Stok baju berkurang otomatis dan rincian biaya, ongkir, serta DP langsung dihitung oleh PHP.</p>
+            </div>
+            <a href="index.php?page=transaksi" class="btn btn-secondary btn-sm">Tutup</a>
+        </div>
+
+        <form method="post" action="controller/ctrl_transaksi.php" class="form-stack">
+            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
+            <input type="hidden" name="aksi" value="buat_sewa">
+
+            <div class="form-row-2">
+                <div class="field">
+                    <label for="baju_id">Pilih Baju Adat</label>
+                    <select id="baju_id" name="baju_id" class="select" required>
+                        <option value="">Pilih koleksi yang tersedia...</option>
+                        <?php foreach ($bajuTersedia as $baju): ?>
+                            <option value="<?php echo (int) $baju['id']; ?>">
+                                <?php echo e($baju['kode_baju']); ?> | <?php echo e($baju['nama_baju']); ?> (<?php echo e($baju['ukuran']); ?>, <?php echo formatRupiah($baju['harga_sewa']); ?>/hari, stok <?php echo (int) $baju['stok_tersedia']; ?>)
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="ukuran_dipilih">Pilih Ukuran Busana</label>
+                    <select id="ukuran_dipilih" name="ukuran_dipilih" class="select">
+                        <option value="">Otomatis (Ukuran Pertama Baju)</option>
+                        <option value="S">S</option>
+                        <option value="M">M</option>
+                        <option value="L">L</option>
+                        <option value="XL">XL</option>
+                        <option value="All Size">All Size</option>
+                    </select>
+                    <span class="field-hint">Sesuaikan dengan daftar ukuran baju yang dipilih di sebelah kiri.</span>
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="field">
+                    <label for="nama_penyewa">Nama Penyewa</label>
+                    <input id="nama_penyewa" name="nama_penyewa" type="text" class="input" required placeholder="Nama lengkap penyewa">
+                </div>
+                <div class="field">
+                    <label for="no_hp">No. Telepon / WhatsApp</label>
+                    <input id="no_hp" name="no_hp" type="tel" class="input" required placeholder="08xxxxxxxxxx">
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="field">
+                    <label for="no_identitas">No. KTP / SIM / KTM</label>
+                    <input id="no_identitas" name="no_identitas" type="text" class="input" required placeholder="Nomor identitas jaminan">
+                </div>
+                <div class="field">
+                    <label for="alamat_penyewa">Alamat Penyewa / Pengiriman</label>
+                    <input id="alamat_penyewa" name="alamat_penyewa" type="text" class="input" placeholder="Wajib diisi jika Dikirim">
+                </div>
+            </div>
+
+            <div class="form-row-3">
+                <div class="field">
+                    <label for="tgl_sewa">Tanggal Sewa</label>
+                    <input id="tgl_sewa" name="tgl_sewa" type="date" class="input tabular" required value="<?php echo date('Y-m-d'); ?>">
+                </div>
+                <div class="field">
+                    <label for="tgl_rencana_kembali">Rencana Kembali</label>
+                    <input id="tgl_rencana_kembali" name="tgl_rencana_kembali" type="date" class="input tabular" required value="<?php echo date('Y-m-d', strtotime('+2 days')); ?>">
+                </div>
+                <div class="field">
+                    <label for="jumlah_sewa">Jumlah Unit</label>
+                    <input id="jumlah_sewa" name="jumlah_sewa" type="number" min="1" value="1" class="input tabular" required>
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="field">
+                    <span class="field-label">Metode Pengambilan</span>
+                    <div class="radio-group" role="radiogroup" aria-label="Metode pengambilan busana">
+                        <label class="radio-option">
+                            <input type="radio" name="metode_pengambilan" value="Ambil di Tempat" checked>
+                            <span>Ambil di Tempat (Rp 0)</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="metode_pengambilan" value="Dikirim">
+                            <span>Dikirim (+ Rp 25.000)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="nominal_dp">Nominal DP / Uang Muka (Rp)</label>
+                    <input id="nominal_dp" name="nominal_dp" type="number" min="0" step="5000" class="input tabular" placeholder="Kosongkan untuk otomatis DP 50%">
+                    <span class="field-hint">Isi nominal DP atau biarkan kosong untuk otomatis 50% oleh PHP.</span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="catatan">Catatan Acara</label>
+                <input id="catatan" name="catatan" type="text" class="input" placeholder="Misal: Wisuda / Lamaran">
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">Catat Penyewaan</button>
+                <a href="index.php?page=transaksi" class="btn btn-secondary">Batal</a>
+            </div>
+        </form>
+    </section>
+<?php endif; ?>
+
+<?php if ($trxKembali): ?>
+    <?php
+    $telatCalc = hitungHariTerlambat($trxKembali['tgl_rencana_kembali'], $tglKembaliPreview);
+    $dendaCalc = $telatCalc * (int) $trxKembali['denda_satuan'] * (int) $trxKembali['jumlah_sewa'];
+    $totalAkhirCalc = (int) $trxKembali['total_biaya_sewa'] + (int) ($trxKembali['ongkir'] ?? 0) + $dendaCalc;
+    $dpCalc = (int) ($trxKembali['nominal_dp'] ?? 0);
+    $sisaCalc = max(0, $totalAkhirCalc - $dpCalc);
+    ?>
+    <section id="form-kembali" class="surface surface-elevated" style="margin-bottom: 1.5rem;" aria-labelledby="return-form-title">
+        <div class="surface-head">
+            <div>
+                <h2 id="return-form-title">Proses Pengembalian &amp; Pelunasan</h2>
+                <p class="surface-note">
+                    Kode <strong><?php echo e($trxKembali['kode_transaksi']); ?></strong> untuk <strong><?php echo e($trxKembali['nama_penyewa']); ?></strong> (<?php echo e($trxKembali['nama_baju']); ?>). Batas kembali: <span class="tabular"><?php echo e(formatTanggalIndo($trxKembali['tgl_rencana_kembali'])); ?></span>.
+                </p>
+            </div>
+            <a href="index.php?page=transaksi" class="btn btn-secondary btn-sm">Tutup</a>
+        </div>
+
+        <form method="post" action="controller/ctrl_transaksi.php" class="form-stack">
+            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
+            <input type="hidden" name="aksi" value="kembalikan">
+            <input type="hidden" name="transaksi_id" value="<?php echo (int) $trxKembali['id']; ?>">
+
+            <div class="form-row-2">
+                <div class="field">
+                    <label for="tgl_kembali_aktual">Tanggal Pengembalian Aktual</label>
+                    <input id="tgl_kembali_aktual" name="tgl_kembali_aktual" type="date" class="input tabular" required value="<?php echo e($tglKembaliPreview); ?>">
+                </div>
+                <div class="field">
+                    <label for="catatan_kembali">Kondisi Busana Saat Kembali</label>
+                    <input id="catatan_kembali" name="catatan_kembali" type="text" class="input" placeholder="Misal: Lengkap dan rapi">
+                </div>
+            </div>
+
+            <div class="estimate-box">
+                <div class="estimate-row">
+                    <span>Keterlambatan (per <?php echo e(formatTanggalIndo($tglKembaliPreview)); ?>)</span>
+                    <span class="tabular"><?php echo $telatCalc > 0 ? $telatCalc . ' hari terlambat' : 'Tepat waktu (0 hari)'; ?></span>
+                </div>
+                <div class="estimate-row">
+                    <span>Estimasi Denda</span>
+                    <span class="tabular"><?php echo formatRupiah($dendaCalc); ?></span>
+                </div>
+                <div class="estimate-row">
+                    <span>Total Akhir (Sewa + Ongkir + Denda)</span>
+                    <span class="tabular"><?php echo formatRupiah($totalAkhirCalc); ?></span>
+                </div>
+                <div class="estimate-row">
+                    <span>DP Sudah Dibayar</span>
+                    <span class="tabular"><?php echo formatRupiah($dpCalc); ?></span>
+                </div>
+                <div class="estimate-row estimate-total">
+                    <span>Sisa Pelunasan Saat Kembali</span>
+                    <span class="tabular"><?php echo formatRupiah($sisaCalc); ?></span>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">Selesaikan &amp; Lunasi</button>
+                <a href="index.php?page=transaksi" class="btn btn-secondary">Batal</a>
+            </div>
+        </form>
+    </section>
+<?php endif; ?>
 
 <section class="surface" aria-label="Daftar transaksi penyewaan">
     <div class="surface-head">
@@ -68,7 +251,6 @@
                         $telatAktif = $trx['status'] === 'Disewa' ? hitungHariTerlambat($trx['tgl_rencana_kembali']) : 0;
                         $estDendaBerjalan = $telatAktif * (int) $trx['denda_satuan'] * (int) $trx['jumlah_sewa'];
                         $statusBayar = (string) ($trx['status_pembayaran'] ?? 'DP Dibayar');
-                        $statusKirim = (string) ($trx['status_pengiriman'] ?? 'Menunggu');
                         $sisaBayar = (int) ($trx['sisa_bayar'] ?? 0);
                         ?>
                         <tr>
@@ -133,36 +315,20 @@
                                             <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
                                             <button type="submit" class="btn btn-primary btn-sm">Setujui</button>
                                         </form>
-                                        <form method="post" action="controller/ctrl_transaksi.php" data-confirm="Tolak pesanan <?php echo e($trx['kode_transaksi']); ?>? Stok akan dikembalikan.">
+                                        <form method="post" action="controller/ctrl_transaksi.php">
                                             <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
                                             <input type="hidden" name="aksi" value="tolak">
                                             <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
                                             <button type="submit" class="btn btn-danger btn-sm">Tolak</button>
                                         </form>
                                     <?php elseif ($trx['status'] === 'Disewa'): ?>
-                                        <button
-                                            type="button"
-                                            class="btn btn-gold btn-sm"
-                                            data-open-return
-                                            data-id="<?php echo (int) $trx['id']; ?>"
-                                            data-kode="<?php echo e($trx['kode_transaksi']); ?>"
-                                            data-baju="<?php echo e($trx['nama_baju']); ?>"
-                                            data-penyewa="<?php echo e($trx['nama_penyewa']); ?>"
-                                            data-rencana="<?php echo e($trx['tgl_rencana_kembali']); ?>"
-                                            data-jumlah="<?php echo (int) $trx['jumlah_sewa']; ?>"
-                                            data-biaya="<?php echo (int) $trx['total_biaya_sewa']; ?>"
-                                            data-ongkir="<?php echo (int) ($trx['ongkir'] ?? 0); ?>"
-                                            data-dp="<?php echo (int) ($trx['nominal_dp'] ?? 0); ?>"
-                                            data-denda="<?php echo (int) $trx['denda_satuan']; ?>"
-                                        >
-                                            Selesai / Kembali
-                                        </button>
+                                        <a href="index.php?page=transaksi&amp;kembali=<?php echo (int) $trx['id']; ?>#form-kembali" class="btn btn-gold btn-sm">Selesai / Kembali</a>
                                     <?php endif; ?>
 
                                     <a href="index.php?page=struk&amp;id=<?php echo (int) $trx['id']; ?>" class="btn btn-secondary btn-sm">Nota</a>
 
                                     <?php if (in_array($trx['status'], ['Dikembalikan', 'Dibatalkan'], true)): ?>
-                                        <form method="post" action="controller/ctrl_transaksi.php" data-confirm="Hapus riwayat transaksi <?php echo e($trx['kode_transaksi']); ?>?">
+                                        <form method="post" action="controller/ctrl_transaksi.php">
                                             <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
                                             <input type="hidden" name="aksi" value="hapus">
                                             <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
@@ -178,192 +344,3 @@
         </div>
     <?php endif; ?>
 </section>
-
-<div id="sewa-modal" class="modal-backdrop" hidden>
-    <div class="modal-dialog modal-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="sewa-modal-title">
-        <div class="modal-head">
-            <div>
-                <h2 id="sewa-modal-title">Catat Penyewaan Baru</h2>
-                <p class="surface-note">Stok baju berkurang otomatis dan rincian DP/ongkir langsung dihitung.</p>
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm" data-close-modal="sewa-modal" aria-label="Tutup formulir penyewaan">Tutup</button>
-        </div>
-
-        <form method="post" action="controller/ctrl_transaksi.php" class="form-stack" data-loading>
-            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
-            <input type="hidden" name="aksi" value="buat_sewa">
-
-            <div class="form-row-2">
-                <div class="field">
-                    <label for="baju_id">Pilih Baju Adat</label>
-                    <select id="baju_id" name="baju_id" class="select" required>
-                        <option value="">Pilih koleksi yang tersedia...</option>
-                        <?php foreach ($bajuTersedia as $baju): ?>
-                            <option
-                                value="<?php echo (int) $baju['id']; ?>"
-                                data-harga="<?php echo (int) $baju['harga_sewa']; ?>"
-                                data-stok="<?php echo (int) $baju['stok_tersedia']; ?>"
-                                data-ukuran="<?php echo e($baju['ukuran']); ?>"
-                            >
-                                <?php echo e($baju['kode_baju']); ?> | <?php echo e($baju['nama_baju']); ?> (<?php echo e($baju['asal_daerah']); ?>, stok <?php echo (int) $baju['stok_tersedia']; ?>)
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <span id="est-stok-hint" class="field-hint">Pilih baju adat untuk melihat stok dan tarif.</span>
-                </div>
-                <div class="field">
-                    <label for="ukuran_dipilih">Pilih Ukuran Busana</label>
-                    <select id="ukuran_dipilih" name="ukuran_dipilih" class="select" required>
-                        <option value="">Pilih baju terlebih dahulu...</option>
-                    </select>
-                    <span id="adm-ukuran-hint" class="field-hint">Daftar ukuran menyesuaikan baju yang dipilih.</span>
-                </div>
-            </div>
-
-            <div class="form-row-2">
-                <div class="field">
-                    <label for="nama_penyewa">Nama Penyewa</label>
-                    <input id="nama_penyewa" name="nama_penyewa" type="text" class="input" required placeholder="Nama lengkap penyewa">
-                </div>
-                <div class="field">
-                    <label for="no_hp">No. Telepon / WhatsApp</label>
-                    <input id="no_hp" name="no_hp" type="tel" class="input" required placeholder="08xxxxxxxxxx">
-                </div>
-            </div>
-
-            <div class="form-row-2">
-                <div class="field">
-                    <label for="no_identitas">No. KTP / SIM / KTM</label>
-                    <input id="no_identitas" name="no_identitas" type="text" class="input" required placeholder="Nomor identitas jaminan">
-                </div>
-                <div class="field">
-                    <label for="alamat_penyewa" id="adm-alamat-label">Alamat Penyewa / Pengiriman</label>
-                    <input id="alamat_penyewa" name="alamat_penyewa" type="text" class="input" placeholder="Wajib diisi jika Dikirim">
-                </div>
-            </div>
-
-            <div class="form-row-3">
-                <div class="field">
-                    <label for="tgl_sewa">Tanggal Sewa</label>
-                    <input id="tgl_sewa" name="tgl_sewa" type="date" class="input tabular" required value="<?php echo date('Y-m-d'); ?>">
-                </div>
-                <div class="field">
-                    <label for="tgl_rencana_kembali">Rencana Kembali</label>
-                    <input id="tgl_rencana_kembali" name="tgl_rencana_kembali" type="date" class="input tabular" required value="<?php echo date('Y-m-d', strtotime('+2 days')); ?>">
-                </div>
-                <div class="field">
-                    <label for="jumlah_sewa">Jumlah Unit</label>
-                    <input id="jumlah_sewa" name="jumlah_sewa" type="number" min="1" value="1" class="input tabular" required>
-                </div>
-            </div>
-
-            <div class="form-row-2">
-                <div class="field">
-                    <span class="field-label">Metode Pengambilan</span>
-                    <div class="radio-group" role="radiogroup" aria-label="Metode pengambilan busana">
-                        <label class="radio-option">
-                            <input type="radio" name="metode_pengambilan" value="Ambil di Tempat" checked>
-                            <span>Ambil di Tempat (Rp 0)</span>
-                        </label>
-                        <label class="radio-option">
-                            <input type="radio" name="metode_pengambilan" value="Dikirim">
-                            <span>Dikirim (+ Rp 25.000)</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="field">
-                    <label for="nominal_dp">Nominal DP / Uang Muka (Rp)</label>
-                    <input id="nominal_dp" name="nominal_dp" type="number" min="0" step="5000" class="input tabular" placeholder="Kosongkan untuk otomatis DP 50%">
-                    <span class="field-hint">Isi nominal DP atau biarkan kosong untuk otomatis 50%.</span>
-                </div>
-            </div>
-
-            <div class="field">
-                <label for="catatan">Catatan Acara</label>
-                <input id="catatan" name="catatan" type="text" class="input" placeholder="Misal: Wisuda / Lamaran">
-            </div>
-
-            <div class="estimate-box" aria-live="polite">
-                <div class="estimate-row">
-                    <span>Durasi &amp; Biaya Sewa</span>
-                    <span id="est-durasi" class="tabular">2 hari x 1 unit (Rp 0)</span>
-                </div>
-                <div class="estimate-row">
-                    <span>Ongkos Kirim</span>
-                    <span id="est-ongkir" class="tabular">Rp 0 (Ambil di Tempat)</span>
-                </div>
-                <div class="estimate-row estimate-total">
-                    <span>Total Tagihan</span>
-                    <span id="est-total" class="tabular">Rp 0</span>
-                </div>
-                <div class="estimate-row">
-                    <span>DP Dibayar / Sisa Bayar</span>
-                    <span id="est-dp-sisa" class="tabular">DP Rp 0 | Sisa Rp 0</span>
-                </div>
-            </div>
-
-            <div class="btn-group">
-                <button type="submit" class="btn btn-primary" data-busy-text="Mencatat transaksi...">Catat Penyewaan</button>
-                <button type="button" class="btn btn-secondary" data-close-modal="sewa-modal">Batal</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<div id="return-modal" class="modal-backdrop" hidden>
-    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="return-modal-title">
-        <div class="modal-head">
-            <h2 id="return-modal-title">Proses Pengembalian &amp; Pelunasan</h2>
-            <button type="button" id="modal-close-btn" class="btn btn-secondary btn-sm" aria-label="Tutup dialog pengembalian">Tutup</button>
-        </div>
-
-        <p class="surface-note" style="margin-bottom: 1rem;">
-            Kode <strong id="modal-kode-trx"></strong> untuk <strong id="modal-nama-penyewa"></strong> (<span id="modal-nama-baju"></span>). Batas kembali: <span id="modal-tgl-rencana" class="tabular"></span>.
-        </p>
-
-        <form method="post" action="controller/ctrl_transaksi.php" class="form-stack" data-loading>
-            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
-            <input type="hidden" name="aksi" value="kembalikan">
-            <input type="hidden" id="modal-transaksi-id" name="transaksi_id" value="">
-
-            <div class="field">
-                <label for="tgl_kembali_aktual">Tanggal Pengembalian Aktual</label>
-                <input id="tgl_kembali_aktual" name="tgl_kembali_aktual" type="date" class="input tabular" required value="<?php echo date('Y-m-d'); ?>">
-            </div>
-
-            <div class="field">
-                <label for="catatan_kembali">Kondisi Busana Saat Kembali</label>
-                <input id="catatan_kembali" name="catatan_kembali" type="text" class="input" placeholder="Misal: Lengkap dan rapi">
-            </div>
-
-            <div class="estimate-box" aria-live="polite">
-                <div class="estimate-row">
-                    <span>Keterlambatan</span>
-                    <span id="modal-est-terlambat" class="tabular">0 hari</span>
-                </div>
-                <div class="estimate-row">
-                    <span>Estimasi Denda</span>
-                    <span id="modal-est-denda" class="tabular">Rp 0</span>
-                </div>
-                <div class="estimate-row">
-                    <span>Total Akhir (Sewa + Ongkir + Denda)</span>
-                    <span id="modal-est-total" class="tabular">Rp 0</span>
-                </div>
-                <div class="estimate-row">
-                    <span>DP Sudah Dibayar</span>
-                    <span id="modal-est-dp" class="tabular">Rp 0</span>
-                </div>
-                <div class="estimate-row estimate-total">
-                    <span>Sisa Pelunasan Saat Kembali</span>
-                    <span id="modal-est-sisa" class="tabular">Rp 0</span>
-                </div>
-            </div>
-
-            <div class="btn-group">
-                <button type="submit" class="btn btn-primary" data-busy-text="Menyimpan pengembalian...">Selesaikan &amp; Lunasi</button>
-                <button type="button" id="modal-cancel-btn" class="btn btn-secondary">Batal</button>
-            </div>
-        </form>
-    </div>
-</div>

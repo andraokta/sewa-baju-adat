@@ -42,6 +42,75 @@ foreach ($pesananSaya as $p) {
     </article>
 </section>
 
+<?php if (!empty($trxLunasi)): ?>
+    <?php
+    $telatLunasi = $trxLunasi['status'] === 'Disewa' ? hitungHariTerlambat($trxLunasi['tgl_rencana_kembali']) : 0;
+    $dendaLunasi = $telatLunasi * (int) $trxLunasi['denda_satuan'] * (int) $trxLunasi['jumlah_sewa'];
+    ?>
+    <section id="form-lunasi" class="surface surface-elevated section-gap" aria-labelledby="lunas-form-title">
+        <div class="surface-head">
+            <div>
+                <h2 id="lunas-form-title">Lunasi Sisa Pembayaran</h2>
+                <p class="surface-note">
+                    Kode <strong><?php echo e($trxLunasi['kode_transaksi']); ?></strong> (<?php echo e($trxLunasi['nama_baju']); ?>)
+                </p>
+            </div>
+            <a href="index.php?page=pesanan_saya" class="btn btn-secondary btn-sm">Tutup</a>
+        </div>
+
+        <form method="post" action="controller/ctrl_transaksi.php" class="form-stack">
+            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
+            <input type="hidden" name="aksi" value="lunasi_customer">
+            <input type="hidden" name="transaksi_id" value="<?php echo (int) $trxLunasi['id']; ?>">
+
+            <div class="estimate-box">
+                <div class="estimate-row">
+                    <span>Total Tagihan Sewa</span>
+                    <span class="tabular"><?php echo formatRupiah($trxLunasi['total_bayar']); ?></span>
+                </div>
+                <div class="estimate-row">
+                    <span>DP Sudah Dibayar</span>
+                    <span class="tabular"><?php echo formatRupiah($trxLunasi['nominal_dp'] ?? 0); ?></span>
+                </div>
+                <div class="estimate-row estimate-total">
+                    <span>Sisa yang Dilunasi</span>
+                    <span class="tabular"><?php echo formatRupiah($trxLunasi['sisa_bayar'] ?? 0); ?></span>
+                </div>
+                <?php if ($dendaLunasi > 0): ?>
+                    <div class="estimate-row">
+                        <span>Catatan Denda Berjalan</span>
+                        <span class="tabular"><?php echo formatRupiah($dendaLunasi); ?> (dibayar saat pengembalian)</span>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="field">
+                <span class="field-label">Metode Pelunasan</span>
+                <div class="radio-group" role="radiogroup" aria-label="Pilih metode pelunasan">
+                    <label class="radio-option">
+                        <input type="radio" name="metode_pelunasan" value="Transfer BCA" checked>
+                        <span>Transfer BCA</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="metode_pelunasan" value="QRIS">
+                        <span>QRIS</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="metode_pelunasan" value="Tunai">
+                        <span>Tunai</span>
+                    </label>
+                </div>
+                <span class="field-hint">Transfer ke BCA 7120-8891-00 a.n. Studio Wastra Nusantara, QRIS studio, atau tunai. Kode referensi lunas dibuat otomatis oleh PHP.</span>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">Bayar &amp; Lunasi Sekarang</button>
+                <a href="index.php?page=pesanan_saya" class="btn btn-secondary">Batal</a>
+            </div>
+        </form>
+    </section>
+<?php endif; ?>
+
 <section class="surface section-gap">
     <div class="surface-head">
         <div>
@@ -130,24 +199,11 @@ foreach ($pesananSaya as $p) {
                             <td>
                                 <div class="btn-group">
                                     <?php if ($sisaBayar > 0 && in_array($trx['status'], ['Menunggu Konfirmasi', 'Disewa'], true)): ?>
-                                        <button
-                                            type="button"
-                                            class="btn btn-gold btn-sm"
-                                            data-open-pelunasan
-                                            data-id="<?php echo (int) $trx['id']; ?>"
-                                            data-kode="<?php echo e($trx['kode_transaksi']); ?>"
-                                            data-baju="<?php echo e($trx['nama_baju']); ?>"
-                                            data-total="<?php echo (int) $trx['total_bayar']; ?>"
-                                            data-dp="<?php echo (int) ($trx['nominal_dp'] ?? 0); ?>"
-                                            data-sisa="<?php echo $sisaBayar; ?>"
-                                            data-denda-est="<?php echo $estDendaBerjalan; ?>"
-                                        >
-                                            Lunasi Sisa
-                                        </button>
+                                        <a href="index.php?page=pesanan_saya&amp;lunasi=<?php echo (int) $trx['id']; ?>#form-lunasi" class="btn btn-gold btn-sm">Lunasi Sisa</a>
                                     <?php endif; ?>
                                     <a href="index.php?page=struk&amp;id=<?php echo (int) $trx['id']; ?>" class="btn btn-secondary btn-sm">Nota</a>
                                     <?php if ($trx['status'] === 'Menunggu Konfirmasi'): ?>
-                                        <form method="post" action="controller/ctrl_transaksi.php" data-confirm="Batalkan pesanan <?php echo e($trx['kode_transaksi']); ?>?">
+                                        <form method="post" action="controller/ctrl_transaksi.php">
                                             <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
                                             <input type="hidden" name="aksi" value="batal_customer">
                                             <input type="hidden" name="transaksi_id" value="<?php echo (int) $trx['id']; ?>">
@@ -163,66 +219,3 @@ foreach ($pesananSaya as $p) {
         </div>
     <?php endif; ?>
 </section>
-
-<div id="pelunasan-modal" class="modal-backdrop" hidden>
-    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="lunas-modal-title">
-        <div class="modal-head">
-            <div>
-                <h2 id="lunas-modal-title">Lunasi Sisa Pembayaran</h2>
-                <p class="surface-note">
-                    Kode <strong id="lunas-kode"></strong> (<span id="lunas-baju"></span>)
-                </p>
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm" data-close-modal="pelunasan-modal" aria-label="Tutup dialog pelunasan">Tutup</button>
-        </div>
-
-        <form method="post" action="controller/ctrl_transaksi.php" class="form-stack" data-loading>
-            <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
-            <input type="hidden" name="aksi" value="lunasi_customer">
-            <input type="hidden" id="lunas-trx-id" name="transaksi_id" value="">
-
-            <div class="estimate-box" aria-live="polite">
-                <div class="estimate-row">
-                    <span>Total Tagihan Sewa</span>
-                    <span id="lunas-total" class="tabular">Rp 0</span>
-                </div>
-                <div class="estimate-row">
-                    <span>DP Sudah Dibayar</span>
-                    <span id="lunas-dp" class="tabular">Rp 0</span>
-                </div>
-                <div class="estimate-row estimate-total">
-                    <span>Sisa yang Dilunasi</span>
-                    <span id="lunas-sisa" class="tabular">Rp 0</span>
-                </div>
-                <div id="lunas-denda-row" class="estimate-row" hidden>
-                    <span>Catatan Denda Berjalan</span>
-                    <span id="lunas-denda" class="tabular">Rp 0</span>
-                </div>
-            </div>
-
-            <div class="field">
-                <span class="field-label">Metode Pelunasan</span>
-                <div class="radio-group" role="radiogroup" aria-label="Pilih metode pelunasan">
-                    <label class="radio-option">
-                        <input type="radio" name="metode_pelunasan" value="Transfer BCA" checked>
-                        <span>Transfer BCA</span>
-                    </label>
-                    <label class="radio-option">
-                        <input type="radio" name="metode_pelunasan" value="QRIS">
-                        <span>QRIS</span>
-                    </label>
-                    <label class="radio-option">
-                        <input type="radio" name="metode_pelunasan" value="Tunai">
-                        <span>Tunai</span>
-                    </label>
-                </div>
-                <span id="lunas-rek-hint" class="field-hint">Transfer sisa pembayaran ke BCA 7120-8891-00 a.n. Studio Wastra Nusantara. Kode referensi lunas dibuat otomatis oleh sistem.</span>
-            </div>
-
-            <div class="btn-group">
-                <button type="submit" class="btn btn-primary" data-busy-text="Memproses pelunasan...">Bayar &amp; Lunasi Sekarang</button>
-                <button type="button" class="btn btn-secondary" data-close-modal="pelunasan-modal">Batal</button>
-            </div>
-        </form>
-    </div>
-</div>

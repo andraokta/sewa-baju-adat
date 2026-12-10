@@ -5,7 +5,5 @@
         <span>Andra Dwi Okta Ramadhan | 231011402927</span>
     </footer>
 </div>
-
-<script src="<?php echo e(assetUrl('assets/js/app.js')); ?>" defer></script>
 </body>
 </html>

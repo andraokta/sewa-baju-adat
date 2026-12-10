@@ -20,9 +20,10 @@
                 <span class="topbar-brand-sub">Sewa Baju Adat Nusantara</span>
             </a>
 
-            <button type="button" id="public-menu-toggle" class="menu-toggle public-menu-btn" aria-controls="public-nav" aria-expanded="false">
+            <input type="checkbox" id="public-nav-toggle" class="sr-only pub-toggle-check">
+            <label for="public-nav-toggle" class="menu-toggle public-menu-btn">
                 Menu
-            </button>
+            </label>
 
             <nav id="public-nav" class="topbar-nav" aria-label="Navigasi pengunjung">
                 <a href="index.php?page=beranda" class="topbar-link <?php echo $page === 'beranda' ? 'is-active' : ''; ?>" <?php echo $page === 'beranda' ? 'aria-current="page"' : ''; ?>>

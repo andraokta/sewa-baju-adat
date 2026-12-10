@@ -6,7 +6,5 @@
         </footer>
     </div>
 </div>
-
-<script src="<?php echo e(assetUrl('assets/js/app.js')); ?>" defer></script>
 </body>
 </html>

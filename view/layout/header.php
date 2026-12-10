@@ -13,6 +13,7 @@
 <a href="#konten-utama" class="skip-link">Lewati ke konten utama</a>
 
 <div class="app-shell">
+    <input type="checkbox" id="sidebar-toggle" class="sr-only nav-toggle-check">
     <aside id="app-sidebar" class="sidebar" aria-label="Navigasi utama">
         <div class="brand">
             <a href="index.php?page=dashboard" class="brand-mark">Wastra</a>
@@ -62,14 +63,14 @@
         </div>
     </aside>
 
-    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+    <label for="sidebar-toggle" id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></label>
 
     <div class="main-wrap">
         <header class="mobile-bar">
             <a href="index.php?page=dashboard" class="mobile-brand">Wastra</a>
-            <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="app-sidebar" aria-expanded="false">
+            <label for="sidebar-toggle" class="menu-toggle">
                 Menu
-            </button>
+            </label>
         </header>
 
         <main id="konten-utama" class="main-content">

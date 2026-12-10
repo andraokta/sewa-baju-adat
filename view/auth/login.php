@@ -38,7 +38,7 @@
                 </div>
             <?php endif; ?>
 
-            <form method="post" action="controller/ctrl_auth.php" class="form-stack" data-loading>
+            <form method="post" action="controller/ctrl_auth.php" class="form-stack">
                 <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
                 <input type="hidden" name="aksi" value="login">
                 <?php if (!empty($pesanBajuId)): ?>
@@ -55,7 +55,7 @@
                     <input id="password" name="password" type="password" class="input" autocomplete="current-password" required placeholder="Masukkan kata sandi">
                 </div>
 
-                <button type="submit" class="btn btn-primary" data-busy-text="Memeriksa akun...">Masuk Sekarang</button>
+                <button type="submit" class="btn btn-primary">Masuk Sekarang</button>
             </form>
 
             <p class="surface-note" style="margin-top: 1rem;">
@@ -71,6 +71,5 @@
         </div>
     </section>
 </main>
-<script src="<?php echo e(assetUrl('assets/js/app.js')); ?>" defer></script>
 </body>
 </html>

@@ -38,7 +38,7 @@
                 </div>
             <?php endif; ?>
 
-            <form method="post" action="controller/ctrl_auth.php" class="form-stack" data-loading>
+            <form method="post" action="controller/ctrl_auth.php" class="form-stack">
                 <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
                 <input type="hidden" name="aksi" value="register">
                 <?php if (!empty($pesanBajuId)): ?>
@@ -83,7 +83,7 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-primary" data-busy-text="Mendaftarkan akun...">Buat Akun Penyewa</button>
+                <button type="submit" class="btn btn-primary">Buat Akun Penyewa</button>
             </form>
 
             <p class="surface-note" style="margin-top: 1rem;">
@@ -93,6 +93,5 @@
         </div>
     </section>
 </main>
-<script src="<?php echo e(assetUrl('assets/js/app.js')); ?>" defer></script>
 </body>
 </html>
